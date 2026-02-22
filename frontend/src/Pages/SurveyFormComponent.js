@@ -7,7 +7,7 @@ const MIN_RECORDERS = 1;
 const MAX_RECORDERS = 10;
 
 const initialSurveyData = {
-    name: "",
+    surveyName: "",
     type: "",
     description: "",
     numRecorders: 1,
@@ -135,7 +135,7 @@ const SurveyForm = () => {
                 surveyData.temperature *= 1.0;
             }
 
-            fetch("http://localhost:8081/api/surveys", {
+            fetch("http://localhost:8080/api/surveys", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(surveyData)
