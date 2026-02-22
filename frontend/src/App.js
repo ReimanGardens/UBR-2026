@@ -1,14 +1,11 @@
-import logo from './logo.svg';
+
 import './App.css';
-import SurveyForm from "./Pages/SurveyFormComponent";
+import 'bootstrap/dist/css/bootstrap.min.css';
+import LoginPage from './Pages/LoginPageComponent.js';
+
 
 function App() {
-  
-  return (
-    <div className="App">
-      <SurveyForm />
-    </div>
-  );
+  return <LoginPage />;
 }
 
 export default App;
