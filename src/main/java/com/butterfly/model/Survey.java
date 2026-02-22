@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 
 @Entity
 @Table(name = "surveys")
@@ -22,14 +23,19 @@ public class Survey {
     private User user;
 
     @Column(nullable = false)
-    private String surveyName;
+    private String name;
+
+    private String type;
 
     private String description;
 
-    @Enumerated(EnumType.STRING)
-    private State state;
-
     private String location;
+
+    private Integer numRecorders;
+    private ArrayList<String> recorderNames;
+    private Double windSpeed;
+    private Integer cloudCoverage;
+    private Double temperature;
 
     @Column(nullable = false)
     private LocalDateTime createdAt;

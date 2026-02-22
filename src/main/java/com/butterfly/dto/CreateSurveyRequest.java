@@ -7,9 +7,13 @@ import lombok.Data;
 @Data
 public class CreateSurveyRequest {
     
-    private String surveyName;
-
+    private String name;
+    private String type;
     private String description;
-    private State state;
+    private Integer numRecorders;
+    private ArrayList<String> recorderNames;
     private String location;
+    private Double windSpeed;
+    private Integer cloudCoverage;
+    private Double temperature;
 }

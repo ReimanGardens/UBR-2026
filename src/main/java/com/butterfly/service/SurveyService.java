@@ -24,9 +24,14 @@ public class SurveyService {
         Survey survey = new Survey();
         survey.setUser(user);
         survey.setSurveyName(request.getSurveyName());
+        survey.setType(request.getType());
         survey.setDescription(request.getDescription());
-        survey.setState(request.getState());
         survey.setLocation(request.getLocation());
+        survey.setNumRecorders(request.getNumRecorders());
+        survey.setRecorderNames(request.getRecorderNames());
+        survey.setWindSpeed(request.getWindSpeed());
+        survey.setCloudCoverage(request.getCloudCoverage());
+        survey.setTemperature(request.getTemperature());
 
         return surveyRepository.save(survey);
     }
