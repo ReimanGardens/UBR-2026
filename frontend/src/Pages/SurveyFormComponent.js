@@ -114,7 +114,15 @@ const SurveyForm = () => {
     }
 
     const submitSurvey = (e) => {
-        e.target.focus();
+        e.preventDefault();
+
+        const user = JSON.parse(localStorage.getItem("user"));
+
+        const userId = user?.userId;
+
+        console.log(userId);
+
+
         let form = document.getElementById("surveyForm");
         if(!form.checkValidity()) {
             e.preventDefault();
@@ -135,13 +143,13 @@ const SurveyForm = () => {
                 surveyData.temperature *= 1.0;
             }
 
-            fetch("http://localhost:8080/api/surveys", {
+            fetch(`http://localhost:8080/api/surveys?userId=${userId}`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(surveyData)
             })
             .then(response => {
-                if (response.status !== 200){
+                if (response.ok){
                     return response.json()
                     .then(errData =>{
                         throw new Error(`POST response was not ok :\n Status:${response.status}. \n Error: ${errData.error}`);
