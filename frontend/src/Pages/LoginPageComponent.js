@@ -56,8 +56,8 @@ export default function LoginPage() {
           username: form.username,
           password: form.password,
           email: form.email,
-          firstName: form.username,
-          lastName: "",
+          firstName: form.firstName,
+          lastName: form.lastName,
         }),
       });
 
