@@ -129,7 +129,7 @@ const SurveyForm = () => {
             }
 
             if(formSettings.temperatureUnit === "fahrenheit") {
-                surveyData.temperature = (surveyData.temperature - 32.0) / 1.8;
+                surveyData.temperature = Math.round(((surveyData.temperature - 32.0) / 1.8) * 1000) / 1000;
                 // alert(surveyData.temperature);
             } else {
                 surveyData.temperature *= 1.0;
