@@ -1,13 +1,15 @@
 import { lazy, useState } from "react";
+import {useNavigate} from "react-router-dom";
 
 export default function LoginPage() {
+  const navigate = useNavigate();
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({
     username: "",
     email: "",
     password: "",
-    firstname: "",
-    lastname: "",
+    firstName: "",
+    lastName: "",
   });
 
   const handleChange = (e) => {
@@ -39,8 +41,10 @@ export default function LoginPage() {
 
       alert("Welcome " + data.firstName);
 
-      // ✅ store logged in user
+      
       localStorage.setItem("user", JSON.stringify(data));
+
+      navigate("/menu");
 
     } else {
       const res = await fetch("http://localhost:8080/api/users/signup", {
@@ -171,6 +175,17 @@ export default function LoginPage() {
             </span>
           )}
         </div>
+        // Dev shortcut to skip login
+        <div className="text-center mt-2">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => navigate("/menu")}
+            >
+              Skip Login (Dev)
+            </button>
+        </div>
+        // Remove later --- IGNORE ---
       </div>
     </div>
   </div>
