@@ -1,6 +1,6 @@
 import logo from './logo.svg';
 import './App.css';
-import SurveyForm from "./SurveyForm";
+import SurveyForm from "./Pages/SurveyFormComponent";
 
 function App() {
   

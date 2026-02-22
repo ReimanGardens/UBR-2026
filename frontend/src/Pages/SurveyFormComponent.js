@@ -3,46 +3,47 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min';
 import { useState } from 'react';
 
-const MIN_SURVEYORS = 1;
-const MAX_SURVEYORS = 10;
+const MIN_RECORDERS = 1;
+const MAX_RECORDERS = 10;
 
 const initialSurveyData = {
     name: "",
     type: "",
-    numSurveyors: 1,
-    surveyorNames: [],
-    location: "",
+    description: "",
+    numRecorders: 1,
+    recorderNames: [], // array of strings
+    location: "", // state code
     windSpeed: 0,
     cloudCoverage: 0,
-    temperature: 0
+    temperature: 0,
 }
 
 const SurveyForm = () => {
     const [surveyData, setSurveyData] = useState(initialSurveyData);
 
 
-    const addSurveyorNameInputs = (numSurveyors) => {
-        let prevNumSurveyors = surveyData.numSurveyors;
+    const addRecorderNameInputs = (numRecorders) => {
+        let prevnumRecorders = surveyData.numRecorders;
 
-        for(let i = 1; i < MAX_SURVEYORS; i++) {
-            const curSurveyorInput = document.getElementById("surveyorNameInput" + i);
-            if(i < numSurveyors && curSurveyorInput == null) {
-                var addSurveyorInput = document.createElement("input");
-                addSurveyorInput.type = "text";
-                addSurveyorInput.id = "surveyorNameInput" + i;
-                addSurveyorInput.name = "surveyorName";
-                addSurveyorInput.addEventListener('change', handleChange);
-                addSurveyorInput.setAttribute("class", "form-control mb-1");
-                addSurveyorInput.setAttribute("required", true);
-                addSurveyorInput.setAttribute("index", i);
-                document.getElementById("surveyorNameInput").appendChild(addSurveyorInput);
+        for(let i = 1; i < MAX_RECORDERS; i++) {
+            const curRecorderInput = document.getElementById("recorderNameInput" + i);
+            if(i < numRecorders && curRecorderInput == null) {
+                var addRecorderInput = document.createElement("input");
+                addRecorderInput.type = "text";
+                addRecorderInput.id = "recorderNameInput" + i;
+                addRecorderInput.name = "recorderName";
+                addRecorderInput.addEventListener('blur', handleBlur);
+                addRecorderInput.setAttribute("class", "form-control mb-1");
+                addRecorderInput.setAttribute("required", true);
+                addRecorderInput.setAttribute("index", i);
+                document.getElementById("recorderNameInput").appendChild(addRecorderInput);
             }
 
-            if(i >= numSurveyors && curSurveyorInput != null) {
-                curSurveyorInput.remove();   
+            if(i >= numRecorders && curRecorderInput != null) {
+                curRecorderInput.remove();   
             }
 
-            surveyData.surveyorNames.splice(numSurveyors, prevNumSurveyors - numSurveyors);
+            surveyData.recorderNames.splice(numRecorders, prevnumRecorders - numRecorders - 1); 
         }
     }
 
@@ -51,10 +52,10 @@ const SurveyForm = () => {
         let { name, value } = e.target;
 
         switch(name) {
-            case "numSurveyors":
-                if(value < MIN_SURVEYORS) {value = MIN_SURVEYORS;}
-                else if(value > MAX_SURVEYORS) {value = MAX_SURVEYORS;}
-                addSurveyorNameInputs(value);
+            case "numRecorders":
+                if(value < MIN_RECORDERS) {value = MIN_RECORDERS;}
+                else if(value > MAX_RECORDERS) {value = MAX_RECORDERS;}
+                addRecorderNameInputs(value);
                 break;
             default:
                 break;
@@ -70,9 +71,9 @@ const SurveyForm = () => {
         let { name, value } = e.target;
         
         switch(name) {
-            case "surveyorName":
+            case "recorderName":
                 let index = e.target.getAttribute("index");
-                surveyData.surveyorNames[index] = value;
+                surveyData.recorderNames[index] = value;
                 break;
             case "windSpeed":
                 if(value < 0) {value = 0;}
@@ -85,10 +86,12 @@ const SurveyForm = () => {
             default:
         }
 
-        setSurveyData(prevState => ({
-            ...prevState,
-            [name]: value
-        }));
+        if(name !== "surveryorName") {
+            setSurveyData(prevState => ({
+                ...prevState,
+                [name]: value
+            }));
+        }
 
         e.target.value = value;
     }
@@ -100,21 +103,22 @@ const SurveyForm = () => {
             e.preventDefault();
             e.stopPropagation();
         } else {
-        
+            let body = JSON.stringify(surveyData); 
+            alert(body)
         }
         form.classList.add('was-validated');
     }
 
     return(
-            <form id="surveyForm" class="form-group text-center position-absolute top-50 start-50 translate-middle" novalidate>
+            <form id="surveyForm" class="form-group text-center" novalidate>
                 <div class="mb-3 text-start">
-                    <label for="surveyNameInput" class="form-label">Survey Name</label>
-                    <input type="text" id="surveyNameInput" name="surveyName" class="form-control" onBlur={handleBlur} required></input>
+                    <label for="surveyNameInput" class="form-label">Survey Name *</label>
+                    <input type="text" id="surveyNameInput" name="name" class="form-control" onBlur={handleBlur} required></input>
                     <div class="invalid-feedback">Please enter a name.</div>
                 </div>
                 <div class="mb-3 text-start">
-                    <label for="surveyTypeSelect" class="form-label">Survey Type</label>
-                    <select id="surveyTypeSelect" class="form-select" onBlur={handleBlur} required>
+                    <label for="surveyTypeSelect" class="form-label">Survey Type *</label>
+                    <select id="surveyTypeSelect" name="type" class="form-select" onBlur={handleBlur} required>
                         <option selected disabled value="">Select survey type</option>
                         <option value="pollard">Pollard</option>
                         <option value="meandering">Meandering</option>
@@ -123,15 +127,19 @@ const SurveyForm = () => {
                     <div class="invalid-feedback">Please select a survey type.</div>
                 </div>
                 <div class="mb-3 text-start">
-                    <label for="numSurveyorsInput" class="form-label">Number of Surveyors</label>
-                    <input type="number" id="numSurveyorsInput" name="numSurveyors" class="form-control" value={surveyData.numSurveyors} onChange={handleChange} onBlur={handleBlur}></input>
+                    <label for="surveyDescription" class="form-label">Survey Description</label>
+                    <textarea type="text" id="surveyDesciptionInput" name="description" class="form-control" rows="3" onBlur={handleBlur}></textarea>
+                </div> 
+                <div class="mb-3 text-start">
+                    <label for="numRecordersInput" class="form-label">Number of Recorders *</label>
+                    <input type="number" id="numRecordersInput" name="numRecorders" class="form-control" value={surveyData.numRecorders} onChange={handleChange} onBlur={handleBlur} required></input>
                 </div>
-                <div id="surveyorNameInput" class="mb-3 text-start">
-                    <label for="surveyorNameInput" class="form-label">Surveyor Names</label>
-                    <input type="text" id="surveyorNameInput0" name="surveyorName" index={0} class="form-control mb-1" defaultValue={surveyData.surveyorNames[0]} onBlur={handleBlur} required></input>
+                <div id="recorderNameInput" class="mb-3 text-start">
+                    <label for="recorderNameInput" class="form-label">Recorder Names *</label>
+                    <input type="text" id="recorderNameInput0" name="recorderName" index={0} class="form-control mb-1" defaultValue={surveyData.recorderNames[0]} onBlur={handleBlur} required></input>
                 </div>
                 <div class="mb-3 text-start">
-                    <label for="locationInput" class="form-label">Location</label>
+                    <label for="locationInput" class="form-label">Location *</label>
                     <select id="locationInput" class="form-select" onBlur={handleBlur} required>
                         <option value="" selected disabled>Select a location</option>
                             <option value="AL">Alabama</option>
@@ -189,15 +197,15 @@ const SurveyForm = () => {
                     <div class="invalid-feedback">Please select a location.</div>
                 </div>
                 <div class="mb-3 text-start">
-                    <label for="windSpeedInput" class="form-label">Wind Speed</label>
+                    <label for="windSpeedInput" class="form-label">Wind Speed *</label>
                     <input type="number" id="windSpeedInput" name="windSpeed" class="form-control" min={0} defaultValue={surveyData.windSpeed} onChange={handleChange} onBlur={handleBlur} required></input>
                 </div>
                 <div class="mb-3 text-start">
-                    <label for="cloudCoverageInput" class="form-label">Cloud Coverage (%)</label>
+                    <label for="cloudCoverageInput" class="form-label">Cloud Coverage (%) *</label>
                     <input type="number" id="cloudCoverageInput" name="cloudCoverage" class="form-control" min={0} max={100} step={10} defaultValue={surveyData.cloudCoverage} onChange={handleChange} onBlur={handleBlur} required></input>
                 </div>
                 <div class="mb-3 text-start">
-                    <label for="temperatureInput" class="form-label">Temperature</label>
+                    <label for="temperatureInput" class="form-label">Temperature *</label>
                     <input type="number" id="temperatureInput" name="temperature" class="form-control" defaultValue={surveyData.temperature} onChange={handleChange} onBlur={handleBlur} required></input>
                 </div>                    
                 <button class="btn btn-primary" type="submit" onClick={submitSurvey}>Start survey</button>

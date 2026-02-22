@@ -36,3 +36,10 @@
     transform: rotate(360deg);
   }
 }
+
+/* Survey Form */
+#surveyForm {
+  width: 855px;
+  margin:0 auto;
+  text-align: center
+}
