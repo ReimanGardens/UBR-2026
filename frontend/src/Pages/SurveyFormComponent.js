@@ -1,4 +1,4 @@
-import './App.css';
+import '../App.css';
 import 'bootstrap/dist/css/bootstrap.min.css'; 
 import 'bootstrap/dist/js/bootstrap.bundle.min';
 import { useState } from 'react';
@@ -16,10 +16,18 @@ const initialSurveyData = {
     windSpeed: 0,
     cloudCoverage: 0,
     temperature: 0,
+    longitude: 0.0,
+    latitude: 0.0
+}
+
+const initialFormSettings = {
+    windSpeedUnit: "kph",
+    temperatureUnit: "celsius"
 }
 
 const SurveyForm = () => {
     const [surveyData, setSurveyData] = useState(initialSurveyData);
+    const [formSettings, setFormSettings] = useState(initialFormSettings);
 
 
     const addRecorderNameInputs = (numRecorders) => {
@@ -96,6 +104,15 @@ const SurveyForm = () => {
         e.target.value = value;
     }
 
+    const changeFormSettings = (e) => {
+        let { name, value } = e.target;
+        alert(value)
+        setFormSettings(prevState => ({
+            ...prevState,
+            [name]: value
+        }));
+    }
+
     const submitSurvey = (e) => {
         e.target.focus();
         let form = document.getElementById("surveyForm");
@@ -103,8 +120,43 @@ const SurveyForm = () => {
             e.preventDefault();
             e.stopPropagation();
         } else {
-            let body = JSON.stringify(surveyData); 
-            alert(body)
+            // Convert to metric
+            if(formSettings.windSpeedUnit === "mph") {
+                surveyData.windSpeed *= 1.609;
+                // alert(surveyData.windSpeed);
+            } else {
+                surveyData.windSpeed *= 1.0;
+            }
+
+            if(formSettings.temperatureUnit === "fahrenheit") {
+                surveyData.temperature = (surveyData.temperature - 32.0) / 1.8;
+                // alert(surveyData.temperature);
+            } else {
+                surveyData.temperature *= 1.0;
+            }
+
+            fetch("http://localhost:8081/api/surveys", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(surveyData)
+            })
+            .then(response => {
+                if (response.status !== 200){
+                    return response.json()
+                    .then(errData =>{
+                        throw new Error(`POST response was not ok :\n Status:${response.status}. \n Error: ${errData.error}`);
+                    })
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log(data);
+                // alert("Survey created successfully!");
+            })
+            .catch(error => {
+                console.error('Error creating account:', error);
+                alert('Error creating account:'+error.message); // Display alert if there's an error
+            });
         }
         form.classList.add('was-validated');
     }
@@ -198,7 +250,13 @@ const SurveyForm = () => {
                 </div>
                 <div class="mb-3 text-start">
                     <label for="windSpeedInput" class="form-label">Wind Speed *</label>
-                    <input type="number" id="windSpeedInput" name="windSpeed" class="form-control" min={0} defaultValue={surveyData.windSpeed} onChange={handleChange} onBlur={handleBlur} required></input>
+                    <div class="input-group">
+                        <input type="number" id="windSpeedInput" name="windSpeed" class="form-control" min={0} defaultValue={surveyData.windSpeed} onChange={handleChange} onBlur={handleBlur} required></input>
+                        <select class="btn btn-outline-secondary dropdown-toggle" name="windSpeedUnit" onChange={changeFormSettings}>
+                            <option selected class="dropdown-item" value="kph">kph</option>
+                            <option class="dropdown-item" value="mph">mph</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="mb-3 text-start">
                     <label for="cloudCoverageInput" class="form-label">Cloud Coverage (%) *</label>
@@ -206,7 +264,13 @@ const SurveyForm = () => {
                 </div>
                 <div class="mb-3 text-start">
                     <label for="temperatureInput" class="form-label">Temperature *</label>
-                    <input type="number" id="temperatureInput" name="temperature" class="form-control" defaultValue={surveyData.temperature} onChange={handleChange} onBlur={handleBlur} required></input>
+                    <div class="input-group">
+                        <input type="number" id="temperatureInput" name="temperature" class="form-control" defaultValue={surveyData.temperature} onChange={handleChange} onBlur={handleBlur} required></input>
+                        <select class="btn btn-outline-secondary dropdown-toggle" name="temperatureUnit" onChange={changeFormSettings}>
+                            <option selected class="dropdown-item" value="celsius">°C</option>
+                            <option class="dropdown-item" value="fahrenheit">°F</option>
+                        </select>
+                    </div>
                 </div>                    
                 <button class="btn btn-primary" type="submit" onClick={submitSurvey}>Start survey</button>
             </form>
