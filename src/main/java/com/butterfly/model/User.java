@@ -27,6 +27,9 @@ public class User {
     private String lastName;
 
     @Column(nullable = false)
+    private boolean isAdmin = false;
+
+    @Column(nullable = false)
     private LocalDateTime createdAt;
 
     @PrePersist

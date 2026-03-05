@@ -29,6 +29,7 @@ public class UserController {
                 user.getUsername(),
                 user.getFirstName(),
                 user.getLastName(),
+                user.isAdmin(),
                 "User registered successfully"
             );
 
@@ -50,6 +51,7 @@ public class UserController {
                 user.getUsername(),
                 user.getFirstName(),
                 user.getLastName(),
+                user.isAdmin(),
                 "Login successful"
             );
 
