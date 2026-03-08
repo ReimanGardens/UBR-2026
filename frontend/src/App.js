@@ -5,6 +5,7 @@ import './App.css';
 import LoginPage from './Pages/LoginPageComponent.js';
 import SurveyForm from './Pages/SurveyFormComponent.js'
 import MainMenu from './Pages/MainMenuComponent.js';
+import SettingsPage from './Pages/SettingsPageComponent.js';
 
 
 function App() {
@@ -13,7 +14,8 @@ function App() {
       <Routes>
         <Route path="/" element={<LoginPage />} />
         <Route path="/menu" element={<MainMenu />} />
-        <Route path="/survey" element={<SurveyForm />} />
+        <Route path="/survey" element={<SurveyForm />}/>
+        <Route path="/settings" element={<SettingsPage />} />
       </Routes>
     </BrowserRouter>
   );
