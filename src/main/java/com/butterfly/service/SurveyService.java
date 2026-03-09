@@ -23,7 +23,7 @@ public class SurveyService {
 
         Survey survey = new Survey();
         survey.setUser(user);
-        survey.setName(request.getName());
+        survey.setName(request.getSurveyName());
         survey.setType(request.getType());
         survey.setDescription(request.getDescription());
         survey.setLocation(request.getLocation());
@@ -32,6 +32,8 @@ public class SurveyService {
         survey.setWindSpeed(request.getWindSpeed());
         survey.setCloudCoverage(request.getCloudCoverage());
         survey.setTemperature(request.getTemperature());
+        survey.setLatitude(request.getLatitude());
+        survey.setLongitude(request.getLongitude());
 
         return surveyRepository.save(survey);
     }
@@ -42,7 +44,7 @@ public class SurveyService {
     }
 
     public List<Survey> getUserSurveys(Long userId) {
-        return surveyRepository.findByUserIdOrderByCreatedAtDesc(userId);
+        return surveyRepository.findByUserIdOrderBySubmittedAtDesc(userId);
     }
 
     public List<Survey> getAllSurveys() {
