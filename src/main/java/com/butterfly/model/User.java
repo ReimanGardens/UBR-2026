@@ -28,8 +28,11 @@ public class User {
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 
-    @Column(name = "full_name", length = 100)
-    private String fullName;
+    @Column(name = "first_name", length = 100)
+    private String firstName;
+
+    @Column(name = "last_name", length = 100)
+    private String lastName;
 
     @Column(name = "created_at", updatable = false,
             insertable = false, columnDefinition = "timestamp DEFAULT current_timestamp()")
