@@ -27,9 +27,7 @@ public class UserController {
             AuthResponse response = new AuthResponse(
                 user.getId(),
                 user.getUsername(),
-                user.getFirstName(),
-                user.getLastName(),
-                user.isAdmin(),
+                user.getFullName(),
                 "User registered successfully"
             );
 
@@ -49,9 +47,7 @@ public class UserController {
             AuthResponse response = new AuthResponse(
                 user.getId(),
                 user.getUsername(),
-                user.getFirstName(),
-                user.getLastName(),
-                user.isAdmin(),
+                user.getFullName(),
                 "Login successful"
             );
 
