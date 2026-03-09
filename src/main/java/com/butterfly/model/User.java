@@ -34,6 +34,9 @@ public class User {
     @Column(name = "last_name", length = 100)
     private String lastName;
 
+    @Column(name = "is_admin", nullable = false)
+    private boolean isAdmin = false;
+
     @Column(name = "created_at", updatable = false,
             insertable = false, columnDefinition = "timestamp DEFAULT current_timestamp()")
     private LocalDateTime createdAt;
