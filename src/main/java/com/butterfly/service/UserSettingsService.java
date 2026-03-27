@@ -1,5 +1,6 @@
 package com.butterfly.service;
 
+import com.butterfly.dto.UserSettingsRequest;
 import com.butterfly.model.User;
 import com.butterfly.model.UserSettings;
 import com.butterfly.repository.UserRepository;
@@ -25,6 +26,41 @@ public class UserSettingsService {
         UserSettings settings = getSettings(userId);
         settings.setUnits(updated.getUnits());
         settings.setState(updated.getState());
+        return userSettingsRepository.save(settings);
+    }
+
+    public UserSettingsRequest getSettingsResponse(Long userId) {
+        UserSettings settings = getSettings(userId);
+        UserSettingsRequest response = new UserSettingsRequest();
+        response.setLocation(settings.getState());
+        response.setTemperatureUnit(settings.getUnits());
+        response.setDefaultSurveyName(settings.getDefaultSurveyName());
+        response.setDefaultSurveyorName(settings.getDefaultSurveyorName());
+        response.setSurveyType(settings.getSurveyType());
+        response.setTransectDivision(settings.getTransectDivision());
+        response.setSectionType(settings.getSectionType());
+        response.setNumSections(settings.getNumSections());
+        response.setWindType(settings.getWindType());
+        response.setCloudType(settings.getCloudType());
+        response.setViewingRadius(settings.getViewingRadius());
+        response.setTransectDistanceMeasurement(settings.getTransectDistanceMeasurement());
+        return response;
+    }
+
+    public UserSettings saveSettings(Long userId, UserSettingsRequest request) {
+        UserSettings settings = getSettings(userId);
+        settings.setState(request.getLocation());
+        settings.setUnits(request.getTemperatureUnit());
+        settings.setDefaultSurveyName(request.getDefaultSurveyName());
+        settings.setDefaultSurveyorName(request.getDefaultSurveyorName());
+        settings.setSurveyType(request.getSurveyType());
+        settings.setTransectDivision(request.getTransectDivision());
+        settings.setSectionType(request.getSectionType());
+        settings.setNumSections(request.getNumSections());
+        settings.setWindType(request.getWindType());
+        settings.setCloudType(request.getCloudType());
+        settings.setViewingRadius(request.getViewingRadius());
+        settings.setTransectDistanceMeasurement(request.getTransectDistanceMeasurement());
         return userSettingsRepository.save(settings);
     }
 

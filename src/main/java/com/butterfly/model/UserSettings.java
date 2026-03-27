@@ -24,4 +24,14 @@ public class UserSettings {
     private String units = "metric";
 
     private String state;
+    private String defaultSurveyName;
+    private String defaultSurveyorName;
+    private String surveyType;
+    private String transectDivision;
+    private String sectionType;
+    private Integer numSections;
+    private String windType;
+    private String cloudType;
+    private Integer viewingRadius;
+    private String transectDistanceMeasurement;
 }

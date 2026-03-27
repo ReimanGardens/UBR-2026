@@ -1,5 +1,6 @@
 package com.butterfly.controller;
 
+import com.butterfly.dto.UserSettingsRequest;
 import com.butterfly.model.UserSettings;
 import com.butterfly.service.UserSettingsService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,9 +19,20 @@ public class UserSettingsController {
     @GetMapping
     public ResponseEntity<?> getSettings(@PathVariable Long userId) {
         try {
-            return ResponseEntity.ok(userSettingsService.getSettings(userId));
+            return ResponseEntity.ok(userSettingsService.getSettingsResponse(userId));
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        }
+    }
+
+    @PostMapping
+    public ResponseEntity<?> saveSettings(
+            @PathVariable Long userId,
+            @RequestBody UserSettingsRequest request) {
+        try {
+            return ResponseEntity.ok(userSettingsService.saveSettings(userId, request));
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
         }
     }
 
