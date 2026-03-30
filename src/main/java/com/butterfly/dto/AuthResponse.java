@@ -13,14 +13,12 @@ public class AuthResponse {
     private String username;
     private String firstName;
     private String lastName;
-    private boolean isAdmin;
     private String message;
 
-    public AuthResponse(Long userId, String username, String firstName, String lastName, boolean isAdmin) {
+    public AuthResponse(Long userId, String username, String firstName, String lastName) {
         this.userId = userId;
         this.username = username;
         this.firstName = firstName;
         this.lastName = lastName;
-        this.isAdmin = isAdmin;
     }
 }

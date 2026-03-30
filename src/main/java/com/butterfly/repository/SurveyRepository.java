@@ -8,5 +8,5 @@ import java.util.List;
 @Repository
 public interface SurveyRepository extends JpaRepository<Survey, Long> {
     List<Survey> findByUserId(Long userId);
-    List<Survey> findByUserIdOrderByCreatedAtDesc(Long userId);
+    List<Survey> findByUserIdOrderBySubmittedAtDesc(Long userId);
 }

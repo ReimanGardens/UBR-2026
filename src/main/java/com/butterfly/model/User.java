@@ -15,25 +15,32 @@ public class User {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "user_id")
     private Long id;
 
-    @Column(unique = true, nullable = false)
+    @Column(unique = true, nullable = false, length = 50)
     private String username;
 
-    @Column(nullable = false)
-    private String password;
+    @Column(unique = true, nullable = false, length = 100)
+    private String email;
 
+    // stored as a bcrypt hash
+    @Column(name = "password_hash", nullable = false, length = 255)
+    private String passwordHash;
+
+    @Column(name = "first_name", length = 100)
     private String firstName;
+
+    @Column(name = "last_name", length = 100)
     private String lastName;
 
-    @Column(nullable = false)
+    @Column(name = "is_admin", nullable = false)
     private boolean isAdmin = false;
 
-    @Column(nullable = false)
+    @Column(name = "created_at", updatable = false,
+            insertable = false, columnDefinition = "timestamp DEFAULT current_timestamp()")
     private LocalDateTime createdAt;
 
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-    }
+    @Column(name = "last_login")
+    private LocalDateTime lastLogin;
 }
