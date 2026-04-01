@@ -14,16 +14,47 @@ numSections: 5,
 windType: "numeric",
 cloudType: "numeric",
 viewingRadius: 10,
-transectDistanceMeasurement: ""
+transectDistanceMeasurement: 0,
 };
 
 const [settings, setSettings] = useState(defaultSettings);
 
 useEffect(() => {
-const savedSettings = localStorage.getItem("surveySettings");
-if (savedSettings) {
-setSettings(JSON.parse(savedSettings));
-}
+  const fetchSettings = async () => {
+    try {
+      const user = JSON.parse(localStorage.getItem("user"));
+      const userId = user?.userId;
+
+      if (!userId) return;
+
+      const response = await fetch(
+        `http://coms-4020-037.class.las.iastate.edu:8080/api/users/${userId}/settings`
+      );
+
+      if (!response.ok) {
+        throw new Error("No settings found");
+      }
+
+      const data = await response.json();
+
+      console.log("Loaded settings:", data);
+
+      setSettings({
+        ...defaultSettings, // fallback defaults
+        ...data             // overwrite with DB values
+      });
+
+    } catch (error) {
+      console.error("Error loading settings:", error);
+
+      const savedSettings = localStorage.getItem("surveySettings");
+      if (savedSettings) {
+        setSettings(JSON.parse(savedSettings));
+      }
+    }
+  };
+
+  fetchSettings();
 }, []);
 
 const handleChange = (e) => {
