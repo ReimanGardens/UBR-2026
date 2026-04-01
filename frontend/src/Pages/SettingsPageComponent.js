@@ -14,7 +14,7 @@ numSections: 5,
 windType: "numeric",
 cloudType: "numeric",
 viewingRadius: 10,
-transectDistanceMeasurement: "meters"
+transectDistanceMeasurement: ""
 };
 
 const [settings, setSettings] = useState(defaultSettings);
@@ -34,10 +34,37 @@ setSettings((prev) => ({
 }));
 };
 
-const saveSettings = () => {
-localStorage.setItem("surveySettings", JSON.stringify(settings));
-alert("Settings saved successfully!");
+const saveSettings = async () => {
+  try {
+    const user = JSON.parse(localStorage.getItem("user"));
+    const userId = user?.userId;
+
+    const response = await fetch(
+      `http://coms-4020-037.class.las.iastate.edu:8080/api/users/${userId}/settings`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(settings),
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Failed to save settings");
+    }
+
+    const data = await response.json();
+    console.log("Saved:", data);
+
+    alert("Settings saved to database!");
+  } catch (error) {
+    console.error(error);
+    alert("Error saving settings");
+  }
 };
+
+
 
 return ( <div className="container mt-4">
 
@@ -228,15 +255,12 @@ return ( <div className="container mt-4">
 
     <div className="col-md-6">
       <label className="form-label">Transect Distance Measurement</label>
-      <select
+      <input
         className="form-select"
         name="transectDistanceMeasurement"
         value={settings.transectDistanceMeasurement}
         onChange={handleChange}
-      >
-        <option value="meters">Meters</option>
-        <option value="feet">Feet</option>
-      </select>
+        ></input>
     </div>
 
     <div className="col-12 mt-3">
@@ -250,3 +274,4 @@ return ( <div className="container mt-4">
 
 );
 }
+

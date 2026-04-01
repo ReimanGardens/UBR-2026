@@ -143,7 +143,7 @@ const SurveyForm = () => {
                 surveyData.temperature *= 1.0;
             }
 
-            fetch(`http://localhost:8080/api/surveys?userId=${userId}`, {
+            fetch(`http://coms-4020-037.class.las.iastate.edu:8080/api/surveys?userId=${userId}`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(surveyData)
