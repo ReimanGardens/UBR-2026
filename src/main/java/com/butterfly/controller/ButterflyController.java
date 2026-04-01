@@ -18,8 +18,6 @@ public class ButterflyController {
     @Autowired
     private ButterflyService butterflyService;
 
-    // --- Public read endpoints ---
-
     @GetMapping
     public ResponseEntity<List<Butterfly>> getAllButterflies() {
         return ResponseEntity.ok(butterflyService.getAllButterflies());
@@ -43,8 +41,6 @@ public class ButterflyController {
     public ResponseEntity<List<Butterfly>> getByFamily(@PathVariable String family) {
         return ResponseEntity.ok(butterflyService.getByCommonFamilyName(family));
     }
-
-    // --- Admin-only write endpoints (pass adminUserId as request param) ---
 
     @PostMapping
     public ResponseEntity<?> createButterfly(
@@ -85,8 +81,6 @@ public class ButterflyController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
         }
     }
-
-    // --- Favorites endpoints ---
 
     @GetMapping("/favorites/{userId}")
     public ResponseEntity<List<FavoriteButterfly>> getFavorites(@PathVariable Long userId) {

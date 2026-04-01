@@ -24,8 +24,6 @@ public class ButterflyService {
     @Autowired
     private UserRepository userRepository;
 
-    // --- Public read operations ---
-
     public List<Butterfly> getAllButterflies() {
         return butterflyRepository.findAll();
     }
@@ -42,8 +40,6 @@ public class ButterflyService {
     public List<Butterfly> getByCommonFamilyName(String commonFamilyName) {
         return butterflyRepository.findByCommonFamilyName(commonFamilyName);
     }
-
-    // --- Admin-only write operations ---
 
     public Butterfly createButterfly(Long adminUserId, Butterfly butterfly) {
         requireAdmin(adminUserId);
@@ -67,8 +63,6 @@ public class ButterflyService {
         requireAdmin(adminUserId);
         butterflyRepository.deleteById(id);
     }
-
-    // --- Favorites ---
 
     public List<FavoriteButterfly> getFavorites(Long userId) {
         return favoriteButterflyRepository.findByUserId(userId);
@@ -94,8 +88,6 @@ public class ButterflyService {
         }
         favoriteButterflyRepository.deleteByUserIdAndButterflyId(userId, butterflyId);
     }
-
-    // --- Helper ---
 
     private void requireAdmin(Long userId) {
         User user = userRepository.findById(userId)
