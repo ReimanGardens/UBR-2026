@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 import java.util.ArrayList;
 
 @Entity
-@Table(name = "butterfly_species")
+@Table(name = "butterflies")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -19,10 +19,10 @@ public class Butterfly {
     @Column(name = "species_id")
     private Long id;
 
-    @Column(name = "common_name", nullable = false)
+    @Column(name = "common_name", nullable = false, length = 100)
     private String commonName;
 
-    @Column(name = "scientific_name", nullable = false, unique = true)
+    @Column(name = "scientific_name", nullable = false, unique = true, length = 100)
     private String scientificName;
 
     @Column(name = "common_family_name")
