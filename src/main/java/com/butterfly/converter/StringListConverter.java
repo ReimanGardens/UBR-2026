@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-// converts ArrayList<String> to a comma-separated string for DB storage
 @Converter
 public class StringListConverter implements AttributeConverter<ArrayList<String>, String> {
 

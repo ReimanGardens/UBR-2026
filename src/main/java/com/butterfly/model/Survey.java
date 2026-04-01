@@ -26,12 +26,15 @@ public class Survey {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    // auto-set to todays date on creation
     @Column(name = "survey_date", nullable = false)
     private LocalDate surveyDate;
 
     @Column(name = "name", length = 100)
     private String name;
+
+    @Convert(converter = StringListConverter.class)
+    @Column(name = "sections", columnDefinition = "text")
+    private ArrayList<String> sections;
 
     @Column(name = "type", length = 100)
     private String type;
@@ -45,7 +48,6 @@ public class Survey {
     @Column(name = "num_recorders")
     private Integer numRecorders;
 
-    // stored as comma-separated text in the DB
     @Convert(converter = StringListConverter.class)
     @Column(name = "recorder_names", columnDefinition = "text")
     private ArrayList<String> recorderNames;
@@ -59,7 +61,6 @@ public class Survey {
     @Column(name = "temperature")
     private Integer temperature;
 
-    // decimal(9,6) matches lat/lon precision in the DB
     @Column(precision = 9, scale = 6)
     private BigDecimal latitude;
 

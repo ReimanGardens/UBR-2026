@@ -23,7 +23,9 @@ public class Butterfly {
     @Column(nullable = false, unique = true)
     private String scientificName;
 
-    private String family;
-    private String description;
+    private String commonFamilyName;
+    private String scientificFamilyName;
+    private String commonSubfamilyName;
+    private String scientificSubfamilyName;
     private ArrayList<String> states;
 }
