@@ -15,5 +15,5 @@ public class UserSettingsRequest {
     private String windType;
     private String cloudType;
     private Integer viewingRadius;
-    private String transectDistanceMeasurement;
+    private Integer transectDistanceMeasurement;
 }

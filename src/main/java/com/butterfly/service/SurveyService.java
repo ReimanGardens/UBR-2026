@@ -30,6 +30,7 @@ public class SurveyService {
         survey.setLocation(request.getLocation());
         survey.setNumRecorders(request.getNumRecorders());
         survey.setRecorderNames(request.getRecorderNames());
+        survey.setSections(request.getSections());
         survey.setWindSpeed(request.getWindSpeed());
         survey.setCloudCoverage(request.getCloudCoverage());
         survey.setTemperature(request.getTemperature());

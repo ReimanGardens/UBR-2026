@@ -39,7 +39,7 @@ public class ButterflyController {
 
     @GetMapping("/family/{family}")
     public ResponseEntity<List<Butterfly>> getByFamily(@PathVariable String family) {
-        return ResponseEntity.ok(butterflyService.getByFamily(family));
+        return ResponseEntity.ok(butterflyService.getByCommonFamilyName(family));
     }
 
     @PostMapping

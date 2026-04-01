@@ -37,8 +37,8 @@ public class ButterflyService {
         return butterflyRepository.findByCommonNameContainingIgnoreCase(name);
     }
 
-    public List<Butterfly> getByFamily(String family) {
-        return butterflyRepository.findByCommonFamilyName(family);
+    public List<Butterfly> getByCommonFamilyName(String commonFamilyName) {
+        return butterflyRepository.findByCommonFamilyName(commonFamilyName);
     }
 
     public Butterfly createButterfly(Long adminUserId, Butterfly butterfly) {

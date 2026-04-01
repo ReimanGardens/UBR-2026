@@ -27,6 +27,9 @@ public class CreateSurveyRequest {
 
     private ArrayList<String> recorderNames;
 
+    /* sections for Pollard walk surveys */
+    private ArrayList<String> sections;
+
     @Size(max = 100, message = "Location must be 100 characters or less")
     private String location;
 
