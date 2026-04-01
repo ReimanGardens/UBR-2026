@@ -39,8 +39,8 @@ public class ButterflyService {
         return butterflyRepository.findByCommonNameContainingIgnoreCase(name);
     }
 
-    public List<Butterfly> getByFamily(String family) {
-        return butterflyRepository.findByFamily(family);
+    public List<Butterfly> getByCommonFamilyName(String commonFamilyName) {
+        return butterflyRepository.findByCommonFamilyName(commonFamilyName);
     }
 
     // --- Admin-only write operations ---
@@ -55,8 +55,10 @@ public class ButterflyService {
         Butterfly existing = getButterflyById(id);
         existing.setCommonName(updated.getCommonName());
         existing.setScientificName(updated.getScientificName());
-        existing.setFamily(updated.getFamily());
-        existing.setDescription(updated.getDescription());
+        existing.setCommonFamilyName(updated.getCommonFamilyName());
+        existing.setScientificFamilyName(updated.getScientificFamilyName());
+        existing.setCommonSubfamilyName(updated.getCommonSubfamilyName());
+        existing.setScientificSubfamilyName(updated.getScientificSubfamilyName());
         existing.setStates(updated.getStates());
         return butterflyRepository.save(existing);
     }
