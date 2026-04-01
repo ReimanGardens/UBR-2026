@@ -1,0 +1,393 @@
+import '../App.css';
+import 'bootstrap/dist/css/bootstrap.min.css'; 
+import 'bootstrap/dist/js/bootstrap.bundle.min';
+import { JSX, MouseEvent, MouseEventHandler, ReactElement, useEffect, useState } from 'react';
+import { SubmitOptions, useNavigate } from "react-router-dom";
+
+import SurveyData from '../Classes/Interfaces/SurveyData';
+import SurveyUnits from '../Classes/Interfaces/SurveyUnits';
+
+const MIN_RECORDERS = 1;
+const MAX_RECORDERS = 10;
+
+// initial pre-survey data on page load (should be changed to reflect user settings)
+const initialSurveyData = {
+    name: "",
+    type: "pollard",
+    sections: [],
+    description: "",
+    numRecorders: 0,
+    recorderNames: [], // array of strings
+    location: "", // state code
+    windSpeed: 0,
+    cloudCoverage: 0,
+    temperature: 0,
+    longitude: 0.0,
+    latitude: 0.0
+}
+
+const initialSurveyUnits = {
+    windSpeedUnit: "kph",
+    temperatureUnit: "celsius"
+}
+
+// React component for the survey form
+const SurveyForm = () => {
+    let user;
+    let userId;
+
+    const [surveyData, setSurveyData] = useState<SurveyData>(initialSurveyData);
+    const [surveyUnits, setSurveyUnits] = useState<SurveyUnits>(initialSurveyUnits);
+    const [recorderNameInputs, setRecorderNameInputs] = useState<Array<JSX.Element>>([]);
+
+    const navigate = useNavigate();
+    
+    // adds or removes JSX elements for inputs based on the value of numRecorders
+    const addRecorderNameInputs = (numRecorders: number) => {
+        let prevNumRecorders = surveyData.numRecorders;
+
+        const newRecorderInput = (index: number) => {
+            return (
+                <div>
+                    <input type="text" id={"recorderNameInput" + index} data-index={index} name="recorderName" className="form-control mb-1" onBlur={handleBlur}></input>
+                </div>
+            );
+        }
+
+        if(numRecorders > prevNumRecorders) {
+            let addedInputs: Array<JSX.Element> = [];
+            for(let i = prevNumRecorders; i < numRecorders; i++) {
+                addedInputs.push(newRecorderInput(i));
+            }
+            setRecorderNameInputs(recorderNameInputs.concat(addedInputs));
+        } else if (numRecorders < prevNumRecorders) {
+            setRecorderNameInputs(recorderNameInputs.splice(prevNumRecorders - numRecorders - 1, numRecorders));
+        }
+
+        
+        surveyData.recorderNames = surveyData.recorderNames.slice(0, numRecorders);    
+    }
+
+    // updates the state of surveyData when HTML element is changed
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement> & React.ChangeEvent<HTMLSelectElement>) => {
+        e.target.focus();
+        let { name, value } = e.target;
+
+        switch(name) {
+            case "numRecorders":
+                if(Number(value) < MIN_RECORDERS) {value = MIN_RECORDERS.toString();}
+                else if(Number(value) > MAX_RECORDERS) {value = MAX_RECORDERS.toString();}
+                addRecorderNameInputs(Number(value));
+                break;
+            default:
+                break;
+        }
+
+        setSurveyData(prevState => ({
+            ...prevState,
+            [name]: value
+        }));
+    }
+
+    // updates the state of surveyData when HTML element is blurred (unfocused)
+    const handleBlur = (e: React.FocusEvent<HTMLFormElement> & React.FocusEvent<HTMLSelectElement> & React.FocusEvent<HTMLInputElement> & React.FocusEvent<HTMLTextAreaElement>) => {
+        let { name, value } = e.target;
+
+        switch(name) {
+            case "section": {
+                let index = Number(e.target.dataset.index);
+                surveyData.sections[index] = value;
+                break;
+            }
+            case "recorderName": {
+                let index = Number(e.target.dataset.index);
+                surveyData.recorderNames[index] = value;
+                break;
+            }
+            case "windSpeed": {
+                let numValue = Number(value);
+                if(numValue < 0) {numValue = 0;}
+                value = numValue.toString();
+                break;
+            }
+            case "cloudCoverage": {
+                let numValue = Number(value);
+                numValue -= numValue % 10;
+                if(numValue < 0) {numValue = 0;}
+                else if(numValue > 100) {numValue = 100;}
+                value = numValue.toString();
+                break;
+            }
+            default:
+        }
+
+        if(name !== "recorderName" && name !== "section") {
+            setSurveyData(prevState => ({
+                ...prevState,
+                [name]: value
+            }));
+        }
+
+        e.target.value = value;
+    }
+    
+    const changeSurveyUnits = (e: React.ChangeEvent<HTMLSelectElement>) => {
+        let { name, value } = e.target;
+        setSurveyUnits(prevState => ({
+            ...prevState,
+            [name]: value
+        }));
+    }
+
+    const submitSurvey = (e: React.SubmitEvent<HTMLFormElement>) => {
+        (e.target as HTMLElement).focus();
+        e.preventDefault();
+        e.stopPropagation();
+        let form = document.getElementById("surveyForm") as HTMLFormElement;
+        if(!form.checkValidity()) {
+            form.classList.add('was-validated');
+            return;
+        } else {
+            // Convert to metric
+            if(surveyUnits.windSpeedUnit === "mph") {
+                surveyData.windSpeed *= 1.609;
+                // alert(surveyData.windSpeed);
+            } else {
+                surveyData.windSpeed *= 1.0;
+            }
+
+            if(surveyUnits.temperatureUnit === "fahrenheit") {
+                surveyData.temperature = Math.round(((surveyData.temperature - 32.0) / 1.8) * 1000) / 1000;
+                // alert(surveyData.temperature);
+            } else {
+                surveyData.temperature *= 1.0;
+            }
+
+            alert(JSON.stringify(surveyData));
+            fetch(`http://localhost:8080/api/surveys?userId=${userId}`, {
+                method: "POST",
+                headers: { 
+                    "Accept": "application/json",
+                    "Content-Type": "application/json" 
+                },
+                body: JSON.stringify(surveyData)
+            })
+            .then(response => {
+                if (response.status !== 200){
+                    return response.json()
+                    .then(errData =>{
+                        throw new Error(`POST response was not ok :\n Status:${response.status}. \n Error: ${errData.error}`);
+                    })
+                }
+                return response.json();
+            })
+            .then(data => {
+                localStorage.setItem("survey", JSON.stringify(data));
+                // alert("Survey created successfully!");
+                // let {id, type} = data;
+                navigate("/recording");
+            })
+            .catch(error => {
+                console.error('Error creating survey:', error);
+                alert('Error creating survey:'+error.message); // Display alert if there's an error
+            });
+        }
+    }
+
+    useEffect(() => {
+        user = JSON.parse(localStorage.getItem("user") as string);
+        if(user) {
+            const userId = user?.userId;
+            alert(userId)
+        } else {
+            navigate("/login");
+        }
+        
+        addRecorderNameInputs(1);
+        setSurveyData(prevState => ({
+            ...prevState,
+            ["numRecorders"]: 1
+        }))
+    }, [])
+
+    useEffect(() => {
+        if (surveyData.type === "pollard") {
+            setSurveyData(prevState => ({
+            ...prevState,
+            ["numRecorders"]: 1
+            }));
+            (document.getElementById("pollardSections") as HTMLElement).style.display = "block";
+            (document.getElementById("recorders") as HTMLElement).style.display = "block";
+            (document.getElementById("recorders") as HTMLElement).setAttribute("required", "true");
+            (document.getElementById("recorderNameInput") as HTMLElement).style.display = "block"; 
+            (document.getElementById("recorderNameInput") as HTMLElement).setAttribute("required", "true");
+            (document.getElementById("windSpeed") as HTMLElement).style.display = "block";
+            (document.getElementById("windSpeed") as HTMLElement).setAttribute("required", "true");
+            (document.getElementById("cloudCoverage") as HTMLElement).style.display = "block";
+            (document.getElementById("cloudCoverage") as HTMLElement).setAttribute("required", "true");
+            (document.getElementById("temperature") as HTMLElement).style.display = "block";
+            (document.getElementById("temperature") as HTMLElement).setAttribute("required", "true");
+        } else if (surveyData.type === "meandering") {
+            setSurveyData(prevState => ({
+            ...prevState,
+            ["numRecorders"]: 1
+            }));
+            (document.getElementById("pollardSections") as HTMLElement).style.display = "none";
+            (document.getElementById("recorders") as HTMLElement).style.display = "block";
+            (document.getElementById("recorders") as HTMLElement).setAttribute("required", "true");
+            (document.getElementById("recorderNameInput") as HTMLElement).style.display = "block";
+            (document.getElementById("recorderNameInput") as HTMLElement).setAttribute("required", "true");
+            (document.getElementById("windSpeed") as HTMLElement).style.display = "block";
+            (document.getElementById("windSpeed") as HTMLElement).setAttribute("required", "true");
+            (document.getElementById("cloudCoverage") as HTMLElement).style.display = "block";
+            (document.getElementById("cloudCoverage") as HTMLElement).setAttribute("required", "true");
+            (document.getElementById("temperature") as HTMLElement).style.display = "block";
+            (document.getElementById("temperature") as HTMLElement).setAttribute("required", "true");
+        } else {
+            setSurveyData(prevState => ({
+            ...prevState,
+            ["numRecorders"]: 0,
+            ["recorderNames"]: []
+            }));
+            (document.getElementById("pollardSections") as HTMLElement).style.display = "none";
+            (document.getElementById("recorders") as HTMLElement).style.display = "none";
+            (document.getElementById("recorders") as HTMLElement).setAttribute("required", "false");
+            (document.getElementById("recorderNameInput") as HTMLElement).style.display = "none";
+            (document.getElementById("recorderNameInput") as HTMLElement).setAttribute("required", "false");
+            (document.getElementById("windSpeed") as HTMLElement).style.display = "none";
+            (document.getElementById("windSpeed") as HTMLElement).setAttribute("required", "false");
+            (document.getElementById("cloudCoverage") as HTMLElement).style.display = "none";
+            (document.getElementById("cloudCoverage") as HTMLElement).setAttribute("required", "false");
+            (document.getElementById("temperature") as HTMLElement).style.display = "none";
+            (document.getElementById("temperature") as HTMLElement).setAttribute("required", "false");
+        }
+    }, [surveyData.type])
+    
+    
+    return (
+            <form id="surveyForm" className="form-group text-center" onSubmit={submitSurvey} noValidate>
+                <div className="mb-3 text-start">
+                    <label htmlFor="surveyNameInput" className="form-label">Survey Name *</label>
+                    <input type="text" id="surveyNameInput" name="name" className="form-control" onBlur={handleBlur} required={true}></input>
+                    <div className="invalid-feedback">Please enter a name.</div>
+                </div>
+                <div className="mb-3 text-start">
+                    <label htmlFor="surveyTypeSelect" className="form-label">Survey Type *</label>
+                    <select id="surveyTypeSelect" name="type" className="form-select" onChange={handleChange} required={true}>
+                        <option disabled value="">Select survey type</option>
+                        <option selected value="pollard">Pollard</option>
+                        <option value="meandering">Meandering</option>
+                        <option value="incidental">Incidental</option>
+                    </select>
+                    <div className="invalid-feedback">Please select a survey type.</div>
+                </div>
+                <div id="pollardSections" className="mb-3 text start">
+                    <label htmlFor="pollardSectionsInput" className="formLabel text-start">Sections *</label>
+                    <div id="pollardSectionsInput">
+                        <input type="text" id="pollardSectionA" className="form-control mb-1" name="section" data-index={0} onBlur={handleBlur} placeholder='A'></input>
+                        <input type="text" id="pollardSectionB" className="form-control mb-1" name="section" data-index={1} onBlur={handleBlur} placeholder='B'></input>
+                        <input type="text" id="pollardSectionC" className="form-control mb-1" name="section" data-index={2} onBlur={handleBlur} placeholder='C'></input>
+                        <input type="text" id="pollardSectionD" className="form-control mb-1" name="section" data-index={3} onBlur={handleBlur} placeholder='D'></input>
+                        <input type="text" id="pollardSectionE" className="form-control mb-1" name="section" data-index={4} onBlur={handleBlur} placeholder='E'></input>
+                    </div>
+                </div>
+                <div className="mb-3 text-start">
+                    <label htmlFor="surveyDescription" className="form-label">Survey Description</label>
+                    <textarea data-type="text" id="surveyDesciptionInput" name="description" className="form-control" rows={3} onBlur={handleBlur}></textarea>
+                </div> 
+                <div id="recorders" className="mb-3 text-start">
+                    <label htmlFor="numRecordersInput" className="form-label">Number of Recorders *</label>
+                    <input type="number" id="numRecordersInput" name="numRecorders" className="form-control" value={surveyData.numRecorders} onChange={handleChange} onBlur={handleBlur} required={true}></input>
+                </div>
+                <div id="recorderNameInput" className="mb-3 text-start">
+                    <label htmlFor="recorderNameInput" className="form-label">Recorder Names *</label>
+                    {recorderNameInputs}
+                </div>
+                <div id="location" className="mb-3 text-start">
+                    <label htmlFor="locationInput" className="form-label">Location *</label>
+                    <select id="locationInput" className="form-select" name="location" onBlur={handleBlur} required={true}>
+                        <option value="" selected disabled>Select a location</option>
+                            <option value="AL">Alabama</option>
+                            <option value="AK">Alaska</option>
+                            <option value="AZ">Arizona</option>
+                            <option value="AR">Arkansas</option>
+                            <option value="CA">California</option>
+                            <option value="CO">Colorado</option>
+                            <option value="CT">Connecticut</option>
+                            <option value="DE">Delaware</option>
+                            {/* <option value="DC">District Of Columbia</option>  */}
+                            <option value="FL">Florida</option>
+                            <option value="GA">Georgia</option>
+                            <option value="HI">Hawaii</option>
+                            <option value="ID">Idaho</option>
+                            <option value="IL">Illinois</option>
+                            <option value="IN">Indiana</option>
+                            <option value="IA">Iowa</option>
+                            <option value="KS">Kansas</option>
+                            <option value="KY">Kentucky</option>
+                            <option value="LA">Louisiana</option>
+                            <option value="ME">Maine</option>
+                            <option value="MD">Maryland</option>
+                            <option value="MA">Massachusetts</option>
+                            <option value="MI">Michigan</option>
+                            <option value="MN">Minnesota</option>
+                            <option value="MS">Mississippi</option>
+                            <option value="MO">Missouri</option>
+                            <option value="MT">Montana</option>
+                            <option value="NE">Nebraska</option>
+                            <option value="NV">Nevada</option>
+                            <option value="NH">New Hampshire</option>
+                            <option value="NJ">New Jersey</option>
+                            <option value="NM">New Mexico</option>
+                            <option value="NY">New York</option>
+                            <option value="NC">North Carolina</option>
+                            <option value="ND">North Dakota</option>
+                            <option value="OH">Ohio</option>
+                            <option value="OK">Oklahoma</option>
+                            <option value="OR">Oregon</option>
+                            <option value="PA">Pennsylvania</option>
+                            <option value="RI">Rhode Island</option>
+                            <option value="SC">South Carolina</option>
+                            <option value="SD">South Dakota</option>
+                            <option value="TN">Tennessee</option>
+                            <option value="TX">Texas</option>
+                            <option value="UT">Utah</option>
+                            <option value="VT">Vermont</option>
+                            <option value="VA">Virginia</option>
+                            <option value="WA">Washington</option>
+                            <option value="WV">West Virginia</option>
+                            <option value="WI">Wisconsin</option>
+                            <option value="WY">Wyoming</option>
+                    </select>
+                    <div className="invalid-feedback">Please select a location.</div>
+                </div>
+                <div id="windSpeed" className="mb-3 text-start">
+                    <label htmlFor="windSpeedInput" className="form-label">Wind Speed *</label>
+                    <div className="input-group">
+                        <input type="number" id="windSpeedInput" name="windSpeed" className="form-control" min={0} defaultValue={surveyData.windSpeed} onChange={handleChange} onBlur={handleBlur} required={true}></input>
+                        <select className="btn btn-outline-secondary dropdown-toggle" name="windSpeedUnit" onChange={changeSurveyUnits}>
+                            <option selected className="dropdown-item" value="kph">kph</option>
+                            <option className="dropdown-item" value="mph">mph</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="cloudCoverage" className="mb-3 text-start">
+                    <label htmlFor="cloudCoverageInput" className="form-label">Cloud Coverage (%) *</label>
+                    <input type="number" id="cloudCoverageInput" name="cloudCoverage" className="form-control" min={0} max={100} step={10} defaultValue={surveyData.cloudCoverage} onChange={handleChange} onBlur={handleBlur} required={true}></input>
+                </div>
+                <div id="temperature" className="mb-3 text-start">
+                    <label htmlFor="temperatureInput" className="form-label">Temperature *</label>
+                    <div className="input-group">
+                        <input type="number" id="temperatureInput" name="temperature" className="form-control" defaultValue={surveyData.temperature} onChange={handleChange} onBlur={handleBlur} required={true}></input>
+                        <select className="btn btn-outline-secondary dropdown-toggle" name="temperatureUnit" onChange={changeSurveyUnits}>
+                            <option selected className="dropdown-item" value="celsius">°C</option>
+                            <option className="dropdown-item" value="fahrenheit">°F</option>
+                        </select>
+                    </div>
+                </div>                    
+                <button className="btn btn-primary" type="submit">Start survey</button>
+            </form>
+    );
+}
+
+export default SurveyForm;
