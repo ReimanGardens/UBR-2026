@@ -27,11 +27,6 @@ public class Survey {
 
     @Column(name = "name", length = 100)
     private String name;
-
-    @Convert(converter = StringListConverter.class)
-    @Column(name = "sections", columnDefinition = "text")
-    private ArrayList<String> sections;
-
     @Column(name = "type", length = 100)
     private String type;
 
@@ -48,6 +43,11 @@ public class Survey {
     @Column(name = "recorder_names", columnDefinition = "TEXT")
     private ArrayList<String> recorderNames;
 
+    /* sections for Pollard surveys */
+    @Convert(converter = StringListConverter.class)
+    @Column(name = "sections", columnDefinition = "TEXT")
+    private ArrayList<String> sections;
+
     @Column(name = "wind_speed")
     private Integer windSpeed;
 
@@ -56,6 +56,7 @@ public class Survey {
 
     @Column(name = "temperature")
     private Integer temperature;
+
 
     @Column(name = "latitude", precision = 9, scale = 6)
     private BigDecimal latitude;

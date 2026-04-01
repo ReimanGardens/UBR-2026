@@ -13,8 +13,6 @@ public class CreateSurveyRequest {
     @Size(max = 100, message = "Survey name must be 100 characters or less")
     private String name;
 
-    private ArrayList<String> sections;
-
     @Size(max = 100, message = "Type must be 100 characters or less")
     private String type;
 
