@@ -11,9 +11,6 @@ import SettingsPage from './Pages/SettingsPageComponent.js';
 import { useState } from 'react';
 
 function App() {
-
-  const [surveyId, setSurveyId] = useState(-1);
-
   return (
     <BrowserRouter>
       <Routes>

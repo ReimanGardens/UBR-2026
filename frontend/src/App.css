@@ -61,4 +61,22 @@
 
 .family-dropdown {
   text-align: left;
+  background-color: #228B22;
 }
+
+.family-dropdown:hover {
+  text-align: left;
+  background-color: #4CBB17;
+}
+
+.subfamily-dropdown {
+  text-align: left;
+  background-color: #50C878;
+}
+
+.subfamily-dropdown:hover {
+  text-align: left;
+  background-color: #AFE1AF;
+}
+
+
