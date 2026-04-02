@@ -32,10 +32,9 @@ interface ButterflySighting {
 const SurveyRecording = () => {
     const navigate = useNavigate();
 
-    const { state } = useLocation();
     let surveyId: number;
-    let surveyType: string;
-    
+    let surveyType: string = "pollard";
+
 
     const [butterflies, setButterflies] = useState<Array<Butterfly>>([]);
     let butterflyFamilies = new Map<string, Array<string>>();
@@ -45,7 +44,7 @@ const SurveyRecording = () => {
     const [search, setSearch] = useState("");
     const [stateLocation, setStateLocation] = useState("");
     
-    const [butterflySightings, setButterflySightings] = useState<Array<ButterflySighting>>([]);
+    const [butterflySightings, setButterflySightings] = useState<Map<string, Array<ButterflySighting>>>(new Map<string, Array<ButterflySighting>>());
     const [locationsTracked, setLocationsTracked] = useState<Array<SurveyLocation>>([]);
 
     const [butterflyInputs, setButterflyInputs] = useState<Array<JSX.Element>>([]);
@@ -74,7 +73,7 @@ const SurveyRecording = () => {
         addedButterflies.push(new Butterfly(1, "Test 1", "Test 1", "FamilyA", "FamilyA", "SubA", "SubA", ["IA", "NE"]));
         addedButterflies.push(new Butterfly(2, "Test 2", "Test 2", "FamilyA", "FamilyA", "SubB", "SubB", ["IA", "NE"]));
         addedButterflies.push(new Butterfly(3, "Test 3", "Test 3", "FamilyA", "FamilyA", "SubB", "SubB", ["IA", "NE"]));
-        addedButterflies.push(new Butterfly(4, "Test 4", "Test 4", "FamilyB", "FamilyB", "SubC", "SubC", ["IA", "NE"]));
+        addedButterflies.push(new Butterfly(4, "Test 4", "Test 4", "FamilyB", "FamilyB", "SubC", "SubC", ["IA", "NE", "AL"]));
         addedButterflies.push(new Butterfly(5, "Test 5", "Test 5", "FamilyB", "FamilyB", "SubC", "SubC", ["IA", "NE"]));
         addedButterflies.push(new Butterfly(6, "Test 6", "Test 6", "FamilyB", "FamilyB", "SubD", "SubD", ["IA", "NE"]));
         setButterflies(addedButterflies)
@@ -111,18 +110,18 @@ const SurveyRecording = () => {
                         return(
                             <div id={species.scientificName.replace(/\s+/g, '-') + "InputGroup"} className={"collapse " + family + "-" + subfamily + "-species input-group species-input-group m-2"}>
                                 <span id={species.scientificName.replace(/\s+/g, '-') + "Span"} className={"w-25 input-group-text"}>{species.commonName}<i>{species.scientificName}</i></span>
-                                <input id={species.scientificName.replace(/\s+/g, '-') + "InputA"} type="number" className="form-control" data-section="A" min={0} ></input>
-                                <input id={species.scientificName.replace(/\s+/g, '-') + "InputB"} type="number" className="form-control" data-section="B" min={0} ></input>
-                                <input id={species.scientificName.replace(/\s+/g, '-') + "InputC"} type="number" className="form-control" data-section="C" min={0} ></input>
-                                <input id={species.scientificName.replace(/\s+/g, '-') + "InputD"} type="number" className="form-control" data-section="D" min={0} ></input>
-                                <input id={species.scientificName.replace(/\s+/g, '-') + "InputE"} type="number" className="form-control" data-section="E" min={0} ></input>
+                                <input id={species.scientificName.replace(/\s+/g, '-') + "InputA"} type="number" className="form-control" min={0} name={species.scientificName} value={getSightings(species.scientificName, 0)} data-section={0}  placeholder="A" onChange={changeSightings} ></input>
+                                <input id={species.scientificName.replace(/\s+/g, '-') + "InputB"} type="number" className="form-control" min={0} name={species.scientificName} value={getSightings(species.scientificName, 1)} data-section={1}  placeholder="B" onChange={changeSightings}></input>
+                                <input id={species.scientificName.replace(/\s+/g, '-') + "InputC"} type="number" className="form-control" min={0} name={species.scientificName} value={getSightings(species.scientificName, 2)} data-section={2}  placeholder="C" onChange={changeSightings}></input>
+                                <input id={species.scientificName.replace(/\s+/g, '-') + "InputD"} type="number" className="form-control" min={0} name={species.scientificName} value={getSightings(species.scientificName, 3)} data-section={3}  placeholder="D" onChange={changeSightings}></input>
+                                <input id={species.scientificName.replace(/\s+/g, '-') + "InputE"} type="number" className="form-control" min={0} name={species.scientificName} value={getSightings(species.scientificName, 4)} data-section={4}  placeholder="E" onChange={changeSightings}></input>
                             </div>
                         );
                     } else {
                         return(
                             <div id={species.scientificName.replace(/\s+/g, '-') + "InputGroup"} className={"collapse " + family + "-" + subfamily + "-species input-group species-input-group m-2"}>
                                 <span id={species.scientificName.replace(/\s+/g, '-') + "Span"} className={"w-25 input-group-text"}>{species.commonName}<i>{species.scientificName}</i></span>
-                                <input id={species.scientificName.replace(/\s+/g, '-') + "Input"} type="number" className="form-control" min={0} ></input>
+                                <input id={species.scientificName.replace(/\s+/g, '-') + "Input"} type="number" className="form-control" min={0} name={species.scientificName} value={getSightings(species.scientificName, 5)} onChange={changeSightings}></input>
                             </div>
                         );
                     }
@@ -131,18 +130,18 @@ const SurveyRecording = () => {
                         return(
                             <div id={species.scientificName.replace(/\s+/g, '-') + "InputGroup"} className={"input-group m-2"}>
                                 <span id={species.scientificName.replace(/\s+/g, '-') + "Span"} className={"w-25 input-group-text"}>{species.commonName}<i>{species.scientificName}</i></span>
-                                <input id={species.scientificName.replace(/\s+/g, '-') + "InputA"} type="number" className="form-control" data-section="A" min={0} ></input>
-                                <input id={species.scientificName.replace(/\s+/g, '-') + "InputB"} type="number" className="form-control" data-section="B" min={0} ></input>
-                                <input id={species.scientificName.replace(/\s+/g, '-') + "InputC"} type="number" className="form-control" data-section="C" min={0} ></input>
-                                <input id={species.scientificName.replace(/\s+/g, '-') + "InputD"} type="number" className="form-control" data-section="D" min={0} ></input>
-                                <input id={species.scientificName.replace(/\s+/g, '-') + "InputE"} type="number" className="form-control" data-section="E" min={0} ></input>
+                                <input id={species.scientificName.replace(/\s+/g, '-') + "InputA"} type="number" className="form-control" min={0} name={species.scientificName} value={getSightings(species.scientificName, 0)} data-section={0}  placeholder="A" onChange={changeSightings}></input>
+                                <input id={species.scientificName.replace(/\s+/g, '-') + "InputB"} type="number" className="form-control" min={0} name={species.scientificName} value={getSightings(species.scientificName, 1)} data-section={1}  placeholder="B" onChange={changeSightings}></input>
+                                <input id={species.scientificName.replace(/\s+/g, '-') + "InputC"} type="number" className="form-control" min={0} name={species.scientificName} value={getSightings(species.scientificName, 2)} data-section={2}  placeholder="C" onChange={changeSightings}></input>
+                                <input id={species.scientificName.replace(/\s+/g, '-') + "InputD"} type="number" className="form-control" min={0} name={species.scientificName} value={getSightings(species.scientificName, 3)} data-section={3}  placeholder="D" onChange={changeSightings}></input>
+                                <input id={species.scientificName.replace(/\s+/g, '-') + "InputE"} type="number" className="form-control" min={0} name={species.scientificName} value={getSightings(species.scientificName, 4)} data-section={4}  placeholder="E" onChange={changeSightings}></input>
                             </div>
                         );
                     } else {
                         return(
                             <div id={species.scientificName.replace(/\s+/g, '-') + "InputGroup"} className={"input-group m-2"}>
                                 <span id={species.scientificName.replace(/\s+/g, '-') + "Span"} className={"w-25 input-group-text"}>{species.commonName}<i>{species.scientificName}</i></span>
-                                <input id={species.scientificName.replace(/\s+/g, '-') + "Input"} type="number" className="form-control" min={0} ></input>
+                                <input id={species.scientificName.replace(/\s+/g, '-') + "Input"} type="number" className="form-control" min={0} name={species.scientificName} value={getSightings(species.scientificName, 5)} onChange={changeSightings} ></input>
                             </div>
                         );
                     }
@@ -216,17 +215,14 @@ const SurveyRecording = () => {
             setButterflyInputs(addedFamilies);
         } else {
             let addedSpecies: Array<JSX.Element> = []
-            for (let [key, value] of butterflyFamilies.entries()) {
-                for(let i = 0; i < value.length; i++) {  
-                    let curSubfamily = butterflySubfamilies.get(value[i]) as Butterfly[];
-                    for(let j = 0; j < curSubfamily.length; j++) 
-                    if(search == "" || (curSubfamily[j].commonName.toLowerCase()).startsWith(search.toLowerCase())) {  
-                        let addSpeciesInput = speciesInput(curSubfamily[i], key, value[i])
-                        if(addSpeciesInput) {           
-                            addedSpecies.push(addSpeciesInput);
-                        }
+            for (let i = 0; i < butterflies.length; i++) {
+                let curButterfly = butterflies[i];
+                if(search == "" || ((curButterfly.commonName.toLowerCase()).startsWith(search.toLowerCase()))) {
+                    let addSpecies = speciesInput(curButterfly, curButterfly.scientificFamilyName, curButterfly.scientificSubfamilyName);
+                    if(addSpecies) {
+                        addedSpecies.push(addSpecies);
                     }
-                }  
+                }
             }
             setButterflyInputs(addedSpecies);
         }
@@ -294,8 +290,17 @@ const SurveyRecording = () => {
         }
     }
 
-    const addSighting = () => {
+    const changeSightings = (e: React.ChangeEvent<HTMLInputElement>) => {
+        let {name, value} = e.target;
+        let sightings = butterflySightings.get(name);
+        if(sightings) {
+            
+        }
+        return 0;
+    }
 
+    const getSightings = (species: string, index: number) => {
+        return 0;
     }
 
     const onSubmit = () => {
@@ -303,12 +308,6 @@ const SurveyRecording = () => {
     }
 
     useEffect(() => {
-        if(state) {
-            surveyId = state.id;
-            surveyType = state.type;
-        } else {
-            navigate("/");
-        }
         fetchButterflies();
         toggleTimer();
         navigator.geolocation.getCurrentPosition(pushLocation);

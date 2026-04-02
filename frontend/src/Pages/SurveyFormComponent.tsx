@@ -33,8 +33,7 @@ const initialSurveyUnits = {
 
 // React component for the survey form
 const SurveyForm = () => {
-    let user;
-    let userId;
+    const [userId, setUserId] = useState();
 
     const [surveyData, setSurveyData] = useState<SurveyData>(initialSurveyData);
     const [surveyUnits, setSurveyUnits] = useState<SurveyUnits>(initialSurveyUnits);
@@ -164,7 +163,7 @@ const SurveyForm = () => {
             }
 
             alert(JSON.stringify(surveyData));
-            fetch(`http://localhost:8080/api/surveys?userId=${userId}`, {
+            fetch(`http://coms-4020-037.class.las.iastate.edu:8080/api/surveys?userId=${userId}`, {
                 method: "POST",
                 headers: { 
                     "Accept": "application/json",
@@ -173,7 +172,7 @@ const SurveyForm = () => {
                 body: JSON.stringify(surveyData)
             })
             .then(response => {
-                if (response.status !== 200){
+                if (response.status !== 201){
                     return response.json()
                     .then(errData =>{
                         throw new Error(`POST response was not ok :\n Status:${response.status}. \n Error: ${errData.error}`);
@@ -195,10 +194,9 @@ const SurveyForm = () => {
     }
 
     useEffect(() => {
-        user = JSON.parse(localStorage.getItem("user") as string);
+        let user = JSON.parse(localStorage.getItem("user") as string);
         if(user) {
-            const userId = user?.userId;
-            alert(userId)
+            setUserId(user?.userId);
         } else {
             navigate("/login");
         }
