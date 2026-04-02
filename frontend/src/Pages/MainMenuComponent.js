@@ -22,6 +22,13 @@ export default function MainMenu() {
           >
             Settings
           </button>
+
+          <button
+            className="btn btn-primary btn-lg w-100"
+            onClick={() => navigate("/admin")}
+          >
+            Admin Page
+          </button>
         </div>
       </div>
     </div>
