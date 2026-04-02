@@ -43,3 +43,22 @@
   margin:0 auto;
   text-align: center
 }
+
+/* Survey Recording */
+
+#surveyRecording {
+  margin-left: auto;
+  margin-right: auto;
+
+}
+
+.top-bar {
+  top: 0;
+  width: 100%;
+  position: sticky;
+  z-index: 1000;
+}
+
+.family-dropdown {
+  text-align: left;
+}
