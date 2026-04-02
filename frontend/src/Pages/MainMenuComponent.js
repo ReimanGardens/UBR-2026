@@ -15,6 +15,13 @@ export default function MainMenu() {
           >
             Go to Survey
           </button>
+
+          <button
+            className="btn btn-primary btn-lg w-100"
+            onClick={() => navigate("/settings")}
+          >
+            Settings
+          </button>
         </div>
       </div>
     </div>
