@@ -208,6 +208,43 @@ const SurveyForm = () => {
         }))
     }, [])
 
+
+    useEffect(() => {
+    const fetchSettings = async () => {
+        try {
+            if (!userId) return;
+
+            const response = await fetch(
+                `http://coms-4020-037.class.las.iastate.edu:8080/api/users/${userId}/settings`
+            );
+
+            if (!response.ok) throw new Error("No settings found");
+
+            const settings = await response.json();
+
+            console.log("Loaded settings:", settings);
+
+            setSurveyData(prev => ({
+                ...prev,
+                name: settings.defaultSurveyName || "",
+                type: settings.surveyType || "pollard",
+                location: settings.location || ""
+            }));
+
+            setSurveyUnits(prev => ({
+                ...prev,
+                temperatureUnit: settings.temperatureUnit === "F" ? "fahrenheit" : "celsius",
+                windSpeedUnit: settings.windType === "beaufort" ? "mph" : "kph"
+            }));
+
+        } catch (err) {
+            console.error("Failed to load settings:", err);
+        }
+    };
+
+    fetchSettings();
+}, [userId]);
+
     useEffect(() => {
         if (surveyData.type === "pollard") {
             setSurveyData(prevState => ({
@@ -266,13 +303,13 @@ const SurveyForm = () => {
             <form id="surveyForm" className="form-group text-center" onSubmit={submitSurvey} noValidate>
                 <div className="mb-3 text-start">
                     <label htmlFor="surveyNameInput" className="form-label">Survey Name *</label>
-                    <input type="text" id="surveyNameInput" name="name" className="form-control" onBlur={handleBlur} required={true}></input>
+                    <input type="text" id="surveyNameInput" name="name" className="form-control" onBlur={handleBlur} value={surveyData.name} required={true}></input>
                     <div className="invalid-feedback">Please enter a name.</div>
                 </div>
                 <div className="mb-3 text-start">
                     <label htmlFor="surveyTypeSelect" className="form-label">Survey Type *</label>
-                    <select id="surveyTypeSelect" name="type" className="form-select" onChange={handleChange} required={true}>
-                        <option disabled value="">Select survey type</option>
+                    <select id="surveyTypeSelect" name="type" className="form-select" onChange={handleChange} value={surveyData.type} required={true}>
+                        <option value="">Select survey type</option>
                         <option selected value="pollard">Pollard</option>
                         <option value="meandering">Meandering</option>
                         <option value="incidental">Incidental</option>
@@ -303,7 +340,7 @@ const SurveyForm = () => {
                 </div>
                 <div id="location" className="mb-3 text-start">
                     <label htmlFor="locationInput" className="form-label">Location *</label>
-                    <select id="locationInput" className="form-select" name="location" onBlur={handleBlur} required={true}>
+                    <select id="locationInput" className="form-select" name="location" onBlur={handleBlur} value={surveyData.location} required={true}>
                         <option value="" selected disabled>Select a location</option>
                             <option value="AL">Alabama</option>
                             <option value="AK">Alaska</option>
@@ -363,8 +400,8 @@ const SurveyForm = () => {
                     <label htmlFor="windSpeedInput" className="form-label">Wind Speed *</label>
                     <div className="input-group">
                         <input type="number" id="windSpeedInput" name="windSpeed" className="form-control" min={0} defaultValue={surveyData.windSpeed} onChange={handleChange} onBlur={handleBlur} required={true}></input>
-                        <select className="btn btn-outline-secondary dropdown-toggle" name="windSpeedUnit" onChange={changeSurveyUnits}>
-                            <option selected className="dropdown-item" value="kph">kph</option>
+                        <select className="btn btn-outline-secondary dropdown-toggle" name="windSpeedUnit" onChange={changeSurveyUnits} value ={surveyUnits.windSpeedUnit}>
+                            <option className="dropdown-item" value="kph">kph</option>
                             <option className="dropdown-item" value="mph">mph</option>
                         </select>
                     </div>
@@ -377,8 +414,8 @@ const SurveyForm = () => {
                     <label htmlFor="temperatureInput" className="form-label">Temperature *</label>
                     <div className="input-group">
                         <input type="number" id="temperatureInput" name="temperature" className="form-control" defaultValue={surveyData.temperature} onChange={handleChange} onBlur={handleBlur} required={true}></input>
-                        <select className="btn btn-outline-secondary dropdown-toggle" name="temperatureUnit" onChange={changeSurveyUnits}>
-                            <option selected className="dropdown-item" value="celsius">°C</option>
+                        <select className="btn btn-outline-secondary dropdown-toggle" name="temperatureUnit" onChange={changeSurveyUnits} value={surveyUnits.temperatureUnit}>
+                            <option className="dropdown-item" value="celsius">°C</option>
                             <option className="dropdown-item" value="fahrenheit">°F</option>
                         </select>
                     </div>
