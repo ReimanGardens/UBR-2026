@@ -219,8 +219,8 @@ const SurveyForm = () => {
                 </div>
                 <div class="mb-3 text-start">
                     <label for="surveyTypeSelect" class="form-label">Survey Type *</label>
-                    <select id="surveyTypeSelect" name="type" class="form-select" value = {surveyData.surveyType} onBlur={handleBlur} required>
-                        <option selected disabled value="">Select survey type</option>
+                    <select id="surveyTypeSelect" name="type" class="form-select" value = {surveyData.type} onChange={handleChange} onBlur={handleBlur}  required>
+                        <option disabled value="">Select survey type</option>
                         <option value="pollard">Pollard</option>
                         <option value="meandering">Meandering</option>
                         <option value="incidental">Incidental</option>
