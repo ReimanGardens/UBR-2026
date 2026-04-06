@@ -7,13 +7,20 @@ import { SubmitOptions, useNavigate } from "react-router-dom";
 import SurveyData from '../Classes/Interfaces/SurveyData';
 import SurveyUnits from '../Classes/Interfaces/SurveyUnits';
 
+const DEFAULT_NUM_RECORDERS = 1;
+const DEFAULT_NUM_SECTIONS = 5;
+
 const MIN_RECORDERS = 1;
 const MAX_RECORDERS = 10;
+
+const MIN_SECTIONS = 1;
+const MAX_SECTIONS = 15;
 
 // initial pre-survey data on page load (should be changed to reflect user settings)
 const initialSurveyData = {
     name: "",
     type: "pollard",
+    numSections: 0,
     sections: [],
     description: "",
     numRecorders: 0,
@@ -38,6 +45,7 @@ const SurveyForm = () => {
     const [surveyData, setSurveyData] = useState<SurveyData>(initialSurveyData);
     const [surveyUnits, setSurveyUnits] = useState<SurveyUnits>(initialSurveyUnits);
     const [recorderNameInputs, setRecorderNameInputs] = useState<Array<JSX.Element>>([]);
+    const [sectionsInput, setSectionsInput] = useState<Array<JSX.Element>>([]);
 
     const navigate = useNavigate();
     
@@ -67,6 +75,33 @@ const SurveyForm = () => {
         surveyData.recorderNames = surveyData.recorderNames.slice(0, numRecorders);    
     }
 
+    const addSectionInputs = (numSections: number) => {
+        let prevNumSections = surveyData.numSections;
+
+        const newSectionInput = (index: number) => {
+
+            let character = String.fromCharCode(65 + Number(index))
+            return (
+                <div>
+                    <input type="text" id={"sectionInput" + index} data-index={index} name="sectionName" className="form-control mb-1" placeholder={character} onBlur={handleBlur}></input>
+                </div>
+            );
+        }
+
+        if(numSections > prevNumSections) {
+            let addedInputs: Array<JSX.Element> = [];
+            for(let i = prevNumSections; i < numSections; i++) {
+                addedInputs.push(newSectionInput(i));
+            }
+            setSectionsInput(sectionsInput.concat(addedInputs));
+        } else if (numSections < prevNumSections) {
+            setSectionsInput(sectionsInput.splice(prevNumSections - numSections - 1, numSections));
+        }
+
+        
+        surveyData.sections = surveyData.sections.slice(0, numSections);    
+    }
+
     // updates the state of surveyData when HTML element is changed
     const handleChange = (e: React.ChangeEvent<HTMLInputElement> & React.ChangeEvent<HTMLSelectElement>) => {
         e.target.focus();
@@ -77,6 +112,11 @@ const SurveyForm = () => {
                 if(Number(value) < MIN_RECORDERS) {value = MIN_RECORDERS.toString();}
                 else if(Number(value) > MAX_RECORDERS) {value = MAX_RECORDERS.toString();}
                 addRecorderNameInputs(Number(value));
+                break;
+            case "numSections":
+                if(Number(value) < MIN_SECTIONS) {value = MIN_SECTIONS.toString();}
+                else if(Number(value) > MAX_SECTIONS) {value = MAX_SECTIONS.toString();}
+                addSectionInputs(Number(value));
                 break;
             default:
                 break;
@@ -97,6 +137,10 @@ const SurveyForm = () => {
                 let index = Number(e.target.dataset.index);
                 surveyData.sections[index] = value;
                 break;
+            }
+            case "sectionName": {
+                let index = Number(e.target.dataset.index);
+                surveyData.sections[index] = value;
             }
             case "recorderName": {
                 let index = Number(e.target.dataset.index);
@@ -120,7 +164,7 @@ const SurveyForm = () => {
             default:
         }
 
-        if(name !== "recorderName" && name !== "section") {
+        if(name !== "recorderName" && name !== "sectionName" && name !== "section") {
             setSurveyData(prevState => ({
                 ...prevState,
                 [name]: value
@@ -198,10 +242,12 @@ const SurveyForm = () => {
             navigate("/login");
         }
         
-        addRecorderNameInputs(1);
+        addRecorderNameInputs(DEFAULT_NUM_RECORDERS);
+        addSectionInputs(DEFAULT_NUM_SECTIONS);
         setSurveyData(prevState => ({
             ...prevState,
-            ["numRecorders"]: 1
+            ["numRecorders"]: DEFAULT_NUM_RECORDERS,
+            ["numSections"]: DEFAULT_NUM_SECTIONS
         }))
     }, [])
 
@@ -261,6 +307,8 @@ const SurveyForm = () => {
         } else if (surveyData.type === "meandering") {
             setSurveyData(prevState => ({
             ...prevState,
+            ["numSections"]: 0,
+            ["sections"]: [],
             ["numRecorders"]: 1
             }));
             (document.getElementById("pollardSections") as HTMLElement).style.display = "none";
@@ -276,6 +324,8 @@ const SurveyForm = () => {
         } else {
             setSurveyData(prevState => ({
             ...prevState,
+            ["numSections"]: 0,
+            ["sections"]: [],
             ["numRecorders"]: 0,
             ["recorderNames"]: []
             }));
@@ -310,14 +360,12 @@ const SurveyForm = () => {
                     </select>
                     <div className="invalid-feedback">Please select a survey type.</div>
                 </div>
-                <div id="pollardSections" className="mb-3 text start">
-                    <label htmlFor="pollardSectionsInput" className="formLabel text-start">Sections *</label>
+                <div id="pollardSections" className="mb-3 text-start">
+                    <label htmlFor="numSectionsInput" className="form-label">Number of Sections *</label>
+                    <input type="number" id="numSectionsInput" name="numSections" className="form-control" value={surveyData.numSections} onChange={handleChange} onBlur={handleBlur} required={true}></input>
                     <div id="pollardSectionsInput">
-                        <input type="text" id="pollardSectionA" className="form-control mb-1" name="section" data-index={0} onBlur={handleBlur} placeholder='A'></input>
-                        <input type="text" id="pollardSectionB" className="form-control mb-1" name="section" data-index={1} onBlur={handleBlur} placeholder='B'></input>
-                        <input type="text" id="pollardSectionC" className="form-control mb-1" name="section" data-index={2} onBlur={handleBlur} placeholder='C'></input>
-                        <input type="text" id="pollardSectionD" className="form-control mb-1" name="section" data-index={3} onBlur={handleBlur} placeholder='D'></input>
-                        <input type="text" id="pollardSectionE" className="form-control mb-1" name="section" data-index={4} onBlur={handleBlur} placeholder='E'></input>
+                        <label htmlFor="pollardSectionsInput" className="formLabel text-start">Sections *</label>
+                        {sectionsInput}
                     </div>
                 </div>
                 <div className="mb-3 text-start">
@@ -327,10 +375,10 @@ const SurveyForm = () => {
                 <div id="recorders" className="mb-3 text-start">
                     <label htmlFor="numRecordersInput" className="form-label">Number of Recorders *</label>
                     <input type="number" id="numRecordersInput" name="numRecorders" className="form-control" value={surveyData.numRecorders} onChange={handleChange} onBlur={handleBlur} required={true}></input>
-                </div>
-                <div id="recorderNameInput" className="mb-3 text-start">
-                    <label htmlFor="recorderNameInput" className="form-label">Recorder Names *</label>
-                    {recorderNameInputs}
+                    <div id="recorderNameInput" className="mb-3 text-start">
+                        <label htmlFor="recorderNameInput" className="form-label">Recorder Names *</label>
+                        {recorderNameInputs}
+                    </div>
                 </div>
                 <div id="location" className="mb-3 text-start">
                     <label htmlFor="locationInput" className="form-label">Location *</label>

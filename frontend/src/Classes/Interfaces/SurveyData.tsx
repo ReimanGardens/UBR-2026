@@ -2,6 +2,7 @@
 interface SurveyData {
     name: string,
     type: string,
+    numSections: number,
     sections: Array<string>,
     description: string,
     numRecorders: number,
