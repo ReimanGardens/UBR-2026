@@ -18,6 +18,8 @@ class Butterfly {
         this.scientificSubfamilyName = scientificSubfamilyName;
         this.states = states;
     }
+
+    getScientificName() { return this.scientificName; }
 }
 
 export default Butterfly;

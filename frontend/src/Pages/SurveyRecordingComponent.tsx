@@ -38,6 +38,30 @@ interface SurveyDetails {
     locations: Array<SurveyLocation>
 }
 
+class ButterflyFamily {
+    public commonName: string;
+    public scientificName: string;
+    public subfamilyList: Array<ButterflySubfamily>
+
+    constructor(commonName: string, scientificname: string) {
+        this.commonName = commonName;
+        this.scientificName = scientificname;
+        this.subfamilyList = [];
+    }
+}
+
+class ButterflySubfamily {
+    public commonName: string;
+    public scientificName: string;
+    public speciesList: Array<Butterfly>
+
+    constructor(commonName: string, scientificname: string) {
+        this.commonName = commonName;
+        this.scientificName = scientificname;
+        this.speciesList = [];
+    }
+}
+
 const SurveyRecording = () => {
     const [userId, setUserId] = useState();
     const [surveyId, setSurveyId] = useState();
@@ -46,8 +70,7 @@ const SurveyRecording = () => {
     const navigate = useNavigate();
 
     const [butterflies, setButterflies] = useState<Array<Butterfly>>([]);
-    const [butterflyFamilies, setButterflyFamilies] = useState(new Map<string, Array<string>>());
-    const [butterflySubfamilies, setButterflySubfamilies] = useState(new Map<string, Array<Butterfly>>());
+    const [butterflyFamilies, setButterflyFamilies] = useState(Array<ButterflyFamily>);
     
     const [filter, setFilter] = useState<Filter>(Filter.SPECIES);
     const [search, setSearch] = useState("");
@@ -84,30 +107,40 @@ const SurveyRecording = () => {
         addedButterflies.push(new Butterfly(3, "Silver Emperor", "Doxocopa laure", "Brush-footed Butterflies", "Nymphalidae", "Emperors", "Apaturinae", ["TX"]));
         addedButterflies.push(new Butterfly(4, "Orange Banner", "Temenis laothoe", "Brush-footed Butterflies", "Nymphalidae", "Tropical Brushfoots", "Biblidinae", ["IA", "NE", "AL"]));
         addedButterflies.push(new Butterfly(5, "Costa-spotted Mimic-White", "Enantia albania", "Whites and Sulphurs", "Pieridae", "Mimic-Whites", "Dismorphiinae", ["TX"]));
-        setButterflies(addedButterflies)
+        setButterflies(addedButterflies);
     }
 
     const mapButterfliesToFamilies = () => {
         let butterfliesLen = butterflies.length;
-        let modifyFamilies = new Map<string, Array<string>>();
-        let modifySubfamilies = new Map<string, Array<Butterfly>>();
+        let modifyFamilies = new Array<ButterflyFamily>
+
         for(let i = 0; i < butterfliesLen; i++) {
             let curButterfly = butterflies[i];
-            if(modifySubfamilies.get(curButterfly.scientificSubfamilyName) == null) {
-                modifySubfamilies.set(curButterfly.scientificSubfamilyName, [curButterfly]);
-            } else {
-                modifySubfamilies.get(curButterfly.scientificSubfamilyName)?.push(curButterfly);
+            let curFamily = null;
+            for(let j = 0; j < modifyFamilies.length; j++) {
+                if(curButterfly.scientificFamilyName === modifyFamilies[j].scientificName) {
+                    curFamily = modifyFamilies[j];
+                    break;
+                }
             }
-
-            let curSubfamily = curButterfly.scientificSubfamilyName;
-            if(modifyFamilies.get(curButterfly.scientificFamilyName) == null) {
-                modifyFamilies.set(curButterfly.scientificFamilyName, [curSubfamily]);
-            } else {
-                if (!modifyFamilies.get(curButterfly.scientificFamilyName)?.includes(curSubfamily)) {modifyFamilies.get(curButterfly.scientificFamilyName)?.push(curSubfamily)};
+            if(!curFamily) {
+                curFamily = new ButterflyFamily(curButterfly.commonFamilyName, curButterfly.scientificFamilyName)
+                modifyFamilies.push(curFamily);
             }
+            let curSubfamily = null;
+            for(let k = 0; k < curFamily.subfamilyList.length; k++) {
+                if(curButterfly.scientificSubfamilyName === curFamily.subfamilyList[k].scientificName) {
+                    curSubfamily = curFamily.subfamilyList[k];
+                    break;
+                }
+            }
+            if(!curSubfamily) {
+                curSubfamily = new ButterflySubfamily(curButterfly.commonSubfamilyName, curButterfly.scientificSubfamilyName);
+                curFamily.subfamilyList.push(curSubfamily);
+            }
+            curSubfamily.speciesList.push(curButterfly);
         }
         setButterflyFamilies(modifyFamilies);
-        setButterflySubfamilies(modifySubfamilies);
     }
 
     const addButterflySpeciesRecording = () => {
@@ -159,23 +192,24 @@ const SurveyRecording = () => {
             }
         }
         
-        const subfamilyDropdown = (name: string, family: string, speciesList: Butterfly[]) => {
+        const subfamilyDropdown = (subfamily: ButterflySubfamily, family: string) => {
             const speciesInputList: Array<JSX.Element> = [];
 
-            let controlList = ""
-            for(let i = 0; i < speciesList.length; i++) {
-                let addSpeciesInput = speciesInput(speciesList[i], family, name);
+            let controlList = "";
+            for(let species of subfamily.speciesList) {
+                let addSpeciesInput = speciesInput(species, family, subfamily.scientificName);
                 if(addSpeciesInput) { 
                     speciesInputList.push(addSpeciesInput);
-                    controlList += speciesList[i].scientificName.replace(/\s+/g, '-') + "InputGroup "
+                    controlList += species.scientificName.replace(/\s+/g, '-') + "InputGroup ";
                 }
             }
 
             if(speciesInputList.length > 0) {
+                let name = subfamily.scientificName.replace(/\s+/g, '-');
                 return(
                     <div className={"collapse " + family + "-subfamily"}>
                         <div id={name} className={"d-grid my-2"} aria-expanded="false">
-                            <button id={name + "-dropdown"} className={"subfamily-dropdown dropdown-toggle btn subfamily-dropdown rounded-4"} type="button" data-bs-toggle="collapse" data-bs-target={"." + family + "-" + name + "-species"} aria-controls={controlList}>{name}</button>
+                            <button id={name + "-dropdown"} className={"subfamily-dropdown dropdown-toggle btn subfamily-dropdown rounded-4"} type="button" data-bs-toggle="collapse" data-bs-target={"." + family + "-" + name + "-species"} aria-controls={controlList}>{subfamily.commonName}&nbsp;<i>{subfamily.scientificName}</i></button>
                             {speciesInputList}
                         </div>
                     </div>
@@ -185,23 +219,22 @@ const SurveyRecording = () => {
             }
         }
 
-        const familyDropdown = (name: string, subfamilyList: string[]) => {
+        const familyDropdown = (family: ButterflyFamily) => {
             const subfamilyDropdownList: Array<JSX.Element> = [];
-
-            let controlList = ""
-            for(let i = 0; i < subfamilyList.length; i++) {
-                let speciesList = butterflySubfamilies.get(subfamilyList[i]) as Butterfly[]
-                let addSubfamilyDropdown = subfamilyDropdown(subfamilyList[i], name, speciesList);
+            let controlList = "";
+            for(let subfamily of family.subfamilyList) {
+                let addSubfamilyDropdown = subfamilyDropdown(subfamily, family.scientificName);
                 if(addSubfamilyDropdown) { 
                     subfamilyDropdownList.push(addSubfamilyDropdown);
-                    controlList += subfamilyList[i].replace(/\s+/g, '-') + "InputGroup "
+                    controlList += subfamily.scientificName.replace(/\s+/g, '-') + "InputGroup "
                 }
             }
 
             if(subfamilyDropdownList.length > 0) {
+                let name = family.scientificName.replace(/\s+/g, '-');
                 return(
                     <div id={name} className="d-grid mb-2">
-                        <button id={name + "-dropdown"} className={"family-dropdown dropdown-toggle btn family-dropdown rounded-4"} type="button" data-bs-toggle="collapse" data-bs-target={"." + name + "-subfamily"} aria-controls={controlList} aria-expanded="false">{name}</button>
+                        <button id={name + "-dropdown"} className={"family-dropdown dropdown-toggle btn family-dropdown rounded-4"} type="button" data-bs-toggle="collapse" data-bs-target={"." + name + "-subfamily"} aria-controls={controlList} aria-expanded="false">{family.commonName}&nbsp;<i>{family.scientificName}</i></button>
                         {subfamilyDropdownList}
                     </div>
                 );
@@ -212,9 +245,9 @@ const SurveyRecording = () => {
         
         if(filter == Filter.FAMILY) {
             let addedFamilies: Array<JSX.Element> = []
-            for (let [key, value] of butterflyFamilies.entries()) {
-                if(search == "" || (key.toLowerCase()).startsWith(search.toLowerCase())) {
-                    let addFamily = familyDropdown(key, value);
+            for (var family of butterflyFamilies) {
+                if(search == "" || (family.commonName.toLowerCase()).startsWith(search.toLowerCase())) {
+                    let addFamily = familyDropdown(family);
                     if(addFamily) {
                         addedFamilies.push(addFamily);
                     }
