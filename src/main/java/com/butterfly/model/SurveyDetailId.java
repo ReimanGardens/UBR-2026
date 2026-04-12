@@ -1,5 +1,6 @@
 package com.butterfly.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -12,6 +13,9 @@ import java.io.Serializable;
 @AllArgsConstructor
 public class SurveyDetailId implements Serializable {
 
-    private Integer surveyId;
+    @Column(name = "survey_id")
+    private Long surveyId;
+
+    @Column(name = "species_id")
     private Long speciesId;
 }
