@@ -1,11 +1,9 @@
 package com.butterfly.model;
 
-import com.butterfly.converter.StringListConverter;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import java.util.ArrayList;
 
 @Entity
 @Table(name = "survey_details")
@@ -32,11 +30,4 @@ public class SurveyDetail {
 
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
-
-    @Convert(converter = StringListConverter.class)
-    @Column(name = "section_sightings", columnDefinition = "TEXT")
-    private ArrayList<String> sectionSightings;
-
-    @Column(name = "total")
-    private Integer total;
 }
