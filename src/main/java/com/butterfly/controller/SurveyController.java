@@ -1,0 +1,54 @@
+package com.butterfly.controller;
+
+import com.butterfly.dto.CreateSurveyRequest;
+import com.butterfly.model.Survey;
+import com.butterfly.service.SurveyService;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/surveys")
+@CrossOrigin(origins = "*")
+public class SurveyController {
+
+    @Autowired
+    private SurveyService surveyService;
+
+    @PostMapping
+    public ResponseEntity<Survey> createSurvey(
+            @Valid @RequestBody CreateSurveyRequest request,
+            @RequestParam Long userId) {
+
+        Survey survey = surveyService.createSurvey(userId, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(survey);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Survey> getSurveyById(@PathVariable Long id) {
+        Survey survey = surveyService.getSurveyById(id);
+        return ResponseEntity.ok(survey);
+    }
+
+    @GetMapping("/user/{userId}")
+    public ResponseEntity<List<Survey>> getUserSurveys(@PathVariable Long userId) {
+        List<Survey> surveys = surveyService.getUserSurveys(userId);
+        return ResponseEntity.ok(surveys);
+    }
+
+    @GetMapping
+    public ResponseEntity<List<Survey>> getAllSurveys() {
+        List<Survey> surveys = surveyService.getAllSurveys();
+        return ResponseEntity.ok(surveys);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteSurvey(@PathVariable Long id) {
+        surveyService.deleteSurvey(id);
+        return ResponseEntity.noContent().build();
+    }
+}
