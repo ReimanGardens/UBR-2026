@@ -162,6 +162,7 @@ const SurveyForm = () => {
                 surveyData.temperature *= 1.0;
             }
 
+            alert(JSON.stringify(surveyData));
             fetch(`http://coms-4020-037.class.las.iastate.edu:8080/api/surveys?userId=${userId}`, {
                 method: "POST",
                 headers: { 
@@ -181,6 +182,8 @@ const SurveyForm = () => {
             })
             .then(data => {
                 localStorage.setItem("survey", JSON.stringify(data));
+                // alert("Survey created successfully!");
+                // let {id, type} = data;
                 navigate("/recording");
             })
             .catch(error => {
@@ -240,7 +243,7 @@ const SurveyForm = () => {
     };
 
     fetchSettings();
-    }, [userId]);
+}, [userId]);
 
     useEffect(() => {
         if (surveyData.type === "pollard") {
@@ -252,6 +255,7 @@ const SurveyForm = () => {
             (document.getElementById("recorders") as HTMLElement).style.display = "block";
             (document.getElementById("recorders") as HTMLElement).setAttribute("required", "true");
             (document.getElementById("recorderNameInput") as HTMLElement).style.display = "block"; 
+            (document.getElementById("recorderNameInput") as HTMLElement).setAttribute("required", "true");
             (document.getElementById("windSpeed") as HTMLElement).style.display = "block";
             (document.getElementById("windSpeed") as HTMLElement).setAttribute("required", "true");
             (document.getElementById("cloudCoverage") as HTMLElement).style.display = "block";
@@ -267,6 +271,7 @@ const SurveyForm = () => {
             (document.getElementById("recorders") as HTMLElement).style.display = "block";
             (document.getElementById("recorders") as HTMLElement).setAttribute("required", "true");
             (document.getElementById("recorderNameInput") as HTMLElement).style.display = "block";
+            (document.getElementById("recorderNameInput") as HTMLElement).setAttribute("required", "true");
             (document.getElementById("windSpeed") as HTMLElement).style.display = "block";
             (document.getElementById("windSpeed") as HTMLElement).setAttribute("required", "true");
             (document.getElementById("cloudCoverage") as HTMLElement).style.display = "block";
@@ -283,6 +288,7 @@ const SurveyForm = () => {
             (document.getElementById("recorders") as HTMLElement).style.display = "none";
             (document.getElementById("recorders") as HTMLElement).setAttribute("required", "false");
             (document.getElementById("recorderNameInput") as HTMLElement).style.display = "none";
+            (document.getElementById("recorderNameInput") as HTMLElement).setAttribute("required", "false");
             (document.getElementById("windSpeed") as HTMLElement).style.display = "none";
             (document.getElementById("windSpeed") as HTMLElement).setAttribute("required", "false");
             (document.getElementById("cloudCoverage") as HTMLElement).style.display = "none";
@@ -297,12 +303,12 @@ const SurveyForm = () => {
             <form id="surveyForm" className="form-group text-center" onSubmit={submitSurvey} noValidate>
                 <div className="mb-3 text-start">
                     <label htmlFor="surveyNameInput" className="form-label">Survey Name *</label>
-                    <input type="text" id="surveyNameInput" name="name" className="form-control" onBlur={handleBlur} defaultValue={surveyData.name} required={true}></input>
+                    <input type="text" id="surveyNameInput" name="name" className="form-control" onBlur={handleBlur} value={surveyData.name} required={true}></input>
                     <div className="invalid-feedback">Please enter a name.</div>
                 </div>
                 <div className="mb-3 text-start">
                     <label htmlFor="surveyTypeSelect" className="form-label">Survey Type *</label>
-                    <select id="surveyTypeSelect" name="type" className="form-select" onChange={handleChange} defaultValue={surveyData.type} required={true}>
+                    <select id="surveyTypeSelect" name="type" className="form-select" onChange={handleChange} value={surveyData.type} required={true}>
                         <option value="">Select survey type</option>
                         <option selected value="pollard">Pollard</option>
                         <option value="meandering">Meandering</option>
@@ -334,7 +340,7 @@ const SurveyForm = () => {
                 </div>
                 <div id="location" className="mb-3 text-start">
                     <label htmlFor="locationInput" className="form-label">Location *</label>
-                    <select id="locationInput" className="form-select" name="location" onBlur={handleBlur} required={true}>
+                    <select id="locationInput" className="form-select" name="location" onBlur={handleBlur} value={surveyData.location} required={true}>
                         <option value="" selected disabled>Select a location</option>
                             <option value="AL">Alabama</option>
                             <option value="AK">Alaska</option>
@@ -394,7 +400,7 @@ const SurveyForm = () => {
                     <label htmlFor="windSpeedInput" className="form-label">Wind Speed *</label>
                     <div className="input-group">
                         <input type="number" id="windSpeedInput" name="windSpeed" className="form-control" min={0} defaultValue={surveyData.windSpeed} onChange={handleChange} onBlur={handleBlur} required={true}></input>
-                        <select className="btn btn-outline-secondary dropdown-toggle" name="windSpeedUnit" onChange={changeSurveyUnits} value ={surveyUnits.windSpeedUnit}>
+                        <select className="btn btn-outline-secondary dropdown-toggle" name="windSpeedUnit" onChange={changeSurveyUnits} value = {surveyUnits.windSpeedUnit}>
                             <option className="dropdown-item" value="kph">kph</option>
                             <option className="dropdown-item" value="mph">mph</option>
                         </select>
