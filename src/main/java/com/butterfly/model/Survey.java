@@ -70,6 +70,15 @@ public class Survey {
     @Column(name = "survey_date")
     private LocalDate surveyDate;
 
+    @Column(name = "start_time")
+    private Long startTime;
+
+    @Column(name = "end_time")
+    private Long endTime;
+
+    @Column(name = "seconds_elapsed")
+    private Integer secondsElapsed;
+
     @Column(name = "submitted_at")
     private java.time.LocalDateTime submittedAt;
 

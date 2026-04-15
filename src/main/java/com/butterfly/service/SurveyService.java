@@ -1,19 +1,35 @@
 package com.butterfly.service;
 
+import com.butterfly.dto.ButterflySighting;
 import com.butterfly.dto.CreateSurveyRequest;
+import com.butterfly.dto.SubmitSurveyRequest;
+import com.butterfly.model.Butterfly;
 import com.butterfly.model.Survey;
+import com.butterfly.model.SurveyDetail;
+import com.butterfly.model.SurveyDetailId;
 import com.butterfly.model.User;
+import com.butterfly.repository.ButterflyRepository;
+import com.butterfly.repository.SurveyDetailRepository;
 import com.butterfly.repository.SurveyRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class SurveyService {
 
     @Autowired
     private SurveyRepository surveyRepository;
+
+    @Autowired
+    private SurveyDetailRepository surveyDetailRepository;
+
+    @Autowired
+    private ButterflyRepository butterflyRepository;
 
     @Autowired
     private UserService userService;
@@ -56,5 +72,45 @@ public class SurveyService {
     public void deleteSurvey(Long id) {
         Survey survey = getSurveyById(id);
         surveyRepository.delete(survey);
+    }
+
+    @Transactional
+    public Long submitFullSurvey(Long userId, Long surveyId, SubmitSurveyRequest request) {
+        Survey survey = getSurveyById(surveyId);
+        User user = userService.getUserById(userId);
+
+        if (!survey.getUser().getId().equals(userId)) {
+            throw new RuntimeException("Survey does not belong to user: " + userId);
+        }
+
+        survey.setStartTime(request.getStartTime());
+        survey.setEndTime(request.getEndTime());
+        survey.setSecondsElapsed(request.getSecondsElapsed());
+        surveyRepository.save(survey);
+
+        if (request.getButterflySightings() != null) {
+            for (ButterflySighting sighting : request.getButterflySightings()) {
+                Butterfly butterfly = butterflyRepository.findById(sighting.getSpeciesId())
+                        .orElseThrow(() -> new RuntimeException("Butterfly not found with id: " + sighting.getSpeciesId()));
+
+                SurveyDetailId detailId = new SurveyDetailId(surveyId.intValue(), sighting.getSpeciesId());
+                SurveyDetail detail = new SurveyDetail();
+                detail.setId(detailId);
+                detail.setSurvey(survey);
+                detail.setButterfly(butterfly);
+                detail.setCount(sighting.getTotal());
+
+                if (sighting.getSectionSightings() != null) {
+                    ArrayList<String> sectionCounts = sighting.getSectionSightings().stream()
+                            .map(String::valueOf)
+                            .collect(Collectors.toCollection(ArrayList::new));
+                    detail.setSectionCounts(sectionCounts);
+                }
+
+                surveyDetailRepository.save(detail);
+            }
+        }
+
+        return surveyId;
     }
 }
