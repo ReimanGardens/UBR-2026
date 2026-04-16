@@ -163,7 +163,7 @@ const SurveyForm = () => {
             }
 
             alert(JSON.stringify(surveyData));
-            fetch(`http://coms-4020-037.class.las.iastate.edu:8080/api/surveys?userId=${userId}`, {
+            fetch(`api/surveys?userId=${userId}`, {
                 method: "POST",
                 headers: { 
                     "Accept": "application/json",
@@ -215,7 +215,7 @@ const SurveyForm = () => {
             if (!userId) return;
 
             const response = await fetch(
-                `http://coms-4020-037.class.las.iastate.edu:8080/api/users/${userId}/settings`
+                `api/users/${userId}/settings`
             );
 
             if (!response.ok) throw new Error("No settings found");

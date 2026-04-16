@@ -29,7 +29,7 @@ export default function AdminPageComponent() {
   const fetchButterflies = async () => {
     try {
       const res = await fetch(
-        "http://coms-4020-037.class.las.iastate.edu:8080/api/butterflies"
+        "api/butterflies"
       );
       const data = await res.json();
       setButterflies(data);
@@ -46,7 +46,7 @@ export default function AdminPageComponent() {
   const addButterfly = async () => {
     try {
       const res = await fetch(
-        `http://coms-4020-037.class.las.iastate.edu:8080/api/butterflies?adminUserId=${userId}`,
+        `api/butterflies?adminUserId=${userId}`,
         {
           method: "POST",
           headers: {
@@ -80,7 +80,7 @@ export default function AdminPageComponent() {
   const deleteButterfly = async (id) => {
     try {
       const res = await fetch(
-        `http://coms-4020-037.class.las.iastate.edu:8080/api/butterflies/${id}?adminUserId=${userId}`,
+        `api/butterflies/${id}?adminUserId=${userId}`,
         {
           method: "DELETE",
         }
