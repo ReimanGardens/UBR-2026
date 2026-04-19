@@ -21,7 +21,7 @@ export default function LoginPage() {
 
   try {
     if (mode === "login") {
-      const res = await fetch("http://coms-4020-037.class.las.iastate.edu:8080/api/users/login", {
+      const res = await fetch("api/users/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -47,7 +47,7 @@ export default function LoginPage() {
       navigate("/menu");
 
     } else {
-      const res = await fetch("http://coms-4020-037.class.las.iastate.edu:8080/api/users/signup", {
+      const res = await fetch("api/users/signup", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

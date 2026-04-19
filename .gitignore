@@ -1,3 +1,32 @@
+
+# Maven
+target/
+*.jar
+*.war
+*.eargit
+
+# Java binaries
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.classpath
+*.project
+.settings/
+frontend/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Spring Boot
+spring-shell.log
 # Dependency directories
 node_modules/
 jspm_packages/

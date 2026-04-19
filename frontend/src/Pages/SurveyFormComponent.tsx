@@ -260,7 +260,7 @@ const SurveyForm = () => {
             if (!userId) return;
 
             const response = await fetch(
-                `http://coms-4020-037.class.las.iastate.edu:8080/api/users/${userId}/settings`
+                `api/users/${userId}/settings`
             );
 
             if (!response.ok) throw new Error("No settings found");
@@ -304,7 +304,7 @@ const SurveyForm = () => {
     };
 
     fetchSettings();
-    }, [userId]);
+}, [userId]);
 
     useEffect(() => {
         if (surveyData.type === "pollard") {
@@ -317,6 +317,7 @@ const SurveyForm = () => {
             (document.getElementById("recorders") as HTMLElement).style.display = "block";
             (document.getElementById("recorders") as HTMLElement).setAttribute("required", "true");
             (document.getElementById("recorderNameInput") as HTMLElement).style.display = "block"; 
+            (document.getElementById("recorderNameInput") as HTMLElement).setAttribute("required", "true");
             (document.getElementById("windSpeed") as HTMLElement).style.display = "block";
             (document.getElementById("windSpeed") as HTMLElement).setAttribute("required", "true");
             (document.getElementById("cloudCoverage") as HTMLElement).style.display = "block";
@@ -336,6 +337,7 @@ const SurveyForm = () => {
             (document.getElementById("recorders") as HTMLElement).style.display = "block";
             (document.getElementById("recorders") as HTMLElement).setAttribute("required", "true");
             (document.getElementById("recorderNameInput") as HTMLElement).style.display = "block";
+            (document.getElementById("recorderNameInput") as HTMLElement).setAttribute("required", "true");
             (document.getElementById("windSpeed") as HTMLElement).style.display = "block";
             (document.getElementById("windSpeed") as HTMLElement).setAttribute("required", "true");
             (document.getElementById("cloudCoverage") as HTMLElement).style.display = "block";
@@ -356,6 +358,7 @@ const SurveyForm = () => {
             (document.getElementById("recorders") as HTMLElement).style.display = "none";
             (document.getElementById("recorders") as HTMLElement).setAttribute("required", "false");
             (document.getElementById("recorderNameInput") as HTMLElement).style.display = "none";
+            (document.getElementById("recorderNameInput") as HTMLElement).setAttribute("required", "false");
             (document.getElementById("windSpeed") as HTMLElement).style.display = "none";
             (document.getElementById("windSpeed") as HTMLElement).setAttribute("required", "false");
             (document.getElementById("cloudCoverage") as HTMLElement).style.display = "none";
@@ -371,7 +374,7 @@ const SurveyForm = () => {
             <form id="surveyForm" className="form-group text-center" onSubmit={submitSurvey} noValidate>
                 <div className="mb-3 text-start">
                     <label htmlFor="surveyNameInput" className="form-label">Survey Name *</label>
-                    <input type="text" id="surveyNameInput" name="name" className="form-control" onBlur={handleBlur} defaultValue={surveyData.name} required={true}></input>
+                    <input type="text" id="surveyNameInput" name="name" className="form-control" onBlur={handleBlur} value={surveyData.name} required={true}></input>
                     <div className="invalid-feedback">Please enter a name.</div>
                 </div>
                 <div className="mb-3 text-start">
@@ -466,7 +469,7 @@ const SurveyForm = () => {
                     <label htmlFor="windSpeedInput" className="form-label">Wind Speed *</label>
                     <div className="input-group">
                         <input type="number" id="windSpeedInput" name="windSpeed" className="form-control" min={0} defaultValue={surveyData.windSpeed} onChange={handleChange} onBlur={handleBlur} required={true}></input>
-                        <select className="btn btn-outline-secondary dropdown-toggle" name="windSpeedUnit" onChange={changeSurveyUnits} value ={surveyUnits.windSpeedUnit}>
+                        <select className="btn btn-outline-secondary dropdown-toggle" name="windSpeedUnit" onChange={changeSurveyUnits} value = {surveyUnits.windSpeedUnit}>
                             <option className="dropdown-item" value="kph">kph</option>
                             <option className="dropdown-item" value="mph">mph</option>
                         </select>
