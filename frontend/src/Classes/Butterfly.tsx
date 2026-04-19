@@ -6,9 +6,9 @@ class Butterfly {
     public scientificFamilyName: string;
     public commonSubfamilyName: string;
     public scientificSubfamilyName: string;
-    public states: Array<string>;
+    public states: string;
 
-    constructor(id: number, commonName: string, scientificName: string, commonFamilyName: string, scientificFamilyName: string, commonSubfamilyName: string, scientificSubfamilyName: string, states: Array<string>) {
+    constructor(id: number, commonName: string, scientificName: string, commonFamilyName: string, scientificFamilyName: string, commonSubfamilyName: string, scientificSubfamilyName: string, states: string) {
         this.id = id;
         this.commonName = commonName;
         this.scientificName = scientificName;

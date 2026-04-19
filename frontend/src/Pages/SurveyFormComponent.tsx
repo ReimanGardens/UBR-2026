@@ -43,6 +43,7 @@ const SurveyForm = () => {
     const [userId, setUserId] = useState();
 
     const [surveyData, setSurveyData] = useState<SurveyData>(initialSurveyData);
+    const [settingsNumSections, setSettingsNumSections] = useState(0);
     const [surveyUnits, setSurveyUnits] = useState<SurveyUnits>(initialSurveyUnits);
     const [recorderNameInputs, setRecorderNameInputs] = useState<Array<JSX.Element>>([]);
     const [sectionsInput, setSectionsInput] = useState<Array<JSX.Element>>([]);
@@ -206,31 +207,34 @@ const SurveyForm = () => {
                 surveyData.temperature *= 1.0;
             }
 
-            fetch(`http://coms-4020-037.class.las.iastate.edu:8080/api/surveys?userId=${userId}`, {
-                method: "POST",
-                headers: { 
-                    "Accept": "application/json",
-                    "Content-Type": "application/json" 
-                },
-                body: JSON.stringify(surveyData)
-            })
-            .then(response => {
-                if (response.status !== 201){
-                    return response.json()
-                    .then(errData =>{
-                        throw new Error(`POST response was not ok :\n Status:${response.status}. \n Error: ${errData.error}`);
-                    })
-                }
-                return response.json();
-            })
-            .then(data => {
-                localStorage.setItem("survey", JSON.stringify(data));
-                navigate("/recording");
-            })
-            .catch(error => {
-                console.error('Error creating survey:', error);
-                alert('Error creating survey:'+error.message); // Display alert if there's an error
-            });
+            localStorage.setItem("survey", JSON.stringify(surveyData));
+            navigate("/recording");
+
+            // fetch(`http://coms-4020-037.class.las.iastate.edu:8080/api/surveys?userId=${userId}`, {
+            //     method: "POST",
+            //     headers: { 
+            //         "Accept": "application/json",
+            //         "Content-Type": "application/json" 
+            //     },
+            //     body: JSON.stringify(surveyData)
+            // })
+            // .then(response => {
+            //     if (response.status !== 201){
+            //         return response.json()
+            //         .then(errData =>{
+            //             throw new Error(`POST response was not ok :\n Status:${response.status}. \n Error: ${errData.error}`);
+            //         })
+            //     }
+            //     return response.json();
+            // })
+            // .then(data => {
+            //     localStorage.setItem("survey", JSON.stringify(data));
+            //     navigate("/recording");
+            // })
+            // .catch(error => {
+            //     console.error('Error creating survey:', error);
+            //     alert('Error creating survey:'+error.message); // Display alert if there's an error
+            // });
         }
     }
 
@@ -243,11 +247,9 @@ const SurveyForm = () => {
         }
         
         addRecorderNameInputs(DEFAULT_NUM_RECORDERS);
-        addSectionInputs(DEFAULT_NUM_SECTIONS);
         setSurveyData(prevState => ({
             ...prevState,
             ["numRecorders"]: DEFAULT_NUM_RECORDERS,
-            ["numSections"]: DEFAULT_NUM_SECTIONS
         }))
     }, [])
 
@@ -267,11 +269,21 @@ const SurveyForm = () => {
 
             console.log("Loaded settings:", settings);
 
+            if(settings.numSections) {
+                setSettingsNumSections(settings.numSections);
+                addSectionInputs(settings.numSections);
+            } else {
+                setSettingsNumSections(DEFAULT_NUM_SECTIONS);
+                addSectionInputs(DEFAULT_NUM_SECTIONS);
+            }
+            
+
             setSurveyData(prev => ({
                 ...prev,
                 name: settings.defaultSurveyName || "",
                 type: settings.surveyType || "pollard",
-                location: settings.location || ""
+                location: settings.location || "",
+                numSections: settings.numSections || DEFAULT_NUM_SECTIONS,
             }));
 
             setSurveyUnits(prev => ({
@@ -279,6 +291,12 @@ const SurveyForm = () => {
                 temperatureUnit: settings.temperatureUnit === "F" ? "fahrenheit" : "celsius",
                 windSpeedUnit: settings.windType === "beaufort" ? "mph" : "kph"
             }));
+
+            // if(settings.numSections) {
+            //     addSectionInputs(settings.numSections);
+            // } else {
+            //     addSectionInputs(DEFAULT_NUM_SECTIONS);
+            // }
 
         } catch (err) {
             console.error("Failed to load settings:", err);
@@ -292,7 +310,8 @@ const SurveyForm = () => {
         if (surveyData.type === "pollard") {
             setSurveyData(prevState => ({
             ...prevState,
-            ["numRecorders"]: 1
+            ["numSections"]: settingsNumSections,
+            ["numRecorders"]: DEFAULT_NUM_RECORDERS,
             }));
             (document.getElementById("pollardSections") as HTMLElement).style.display = "block";
             (document.getElementById("recorders") as HTMLElement).style.display = "block";
@@ -304,12 +323,14 @@ const SurveyForm = () => {
             (document.getElementById("cloudCoverage") as HTMLElement).setAttribute("required", "true");
             (document.getElementById("temperature") as HTMLElement).style.display = "block";
             (document.getElementById("temperature") as HTMLElement).setAttribute("required", "true");
+            addSectionInputs(settingsNumSections);
+            addRecorderNameInputs(DEFAULT_NUM_RECORDERS);
         } else if (surveyData.type === "meandering") {
             setSurveyData(prevState => ({
             ...prevState,
             ["numSections"]: 0,
             ["sections"]: [],
-            ["numRecorders"]: 1
+            ["numRecorders"]: DEFAULT_NUM_RECORDERS
             }));
             (document.getElementById("pollardSections") as HTMLElement).style.display = "none";
             (document.getElementById("recorders") as HTMLElement).style.display = "block";
@@ -321,6 +342,8 @@ const SurveyForm = () => {
             (document.getElementById("cloudCoverage") as HTMLElement).setAttribute("required", "true");
             (document.getElementById("temperature") as HTMLElement).style.display = "block";
             (document.getElementById("temperature") as HTMLElement).setAttribute("required", "true");
+            addSectionInputs(0);
+            addRecorderNameInputs(DEFAULT_NUM_RECORDERS);
         } else {
             setSurveyData(prevState => ({
             ...prevState,
@@ -339,9 +362,10 @@ const SurveyForm = () => {
             (document.getElementById("cloudCoverage") as HTMLElement).setAttribute("required", "false");
             (document.getElementById("temperature") as HTMLElement).style.display = "none";
             (document.getElementById("temperature") as HTMLElement).setAttribute("required", "false");
+            addSectionInputs(0);
+            addRecorderNameInputs(0);
         }
     }, [surveyData.type])
-    
     
     return (
             <form id="surveyForm" className="form-group text-center" onSubmit={submitSurvey} noValidate>
@@ -352,9 +376,9 @@ const SurveyForm = () => {
                 </div>
                 <div className="mb-3 text-start">
                     <label htmlFor="surveyTypeSelect" className="form-label">Survey Type *</label>
-                    <select id="surveyTypeSelect" name="type" className="form-select" onChange={handleChange} defaultValue={surveyData.type} required={true}>
+                    <select id="surveyTypeSelect" name="type" className="form-select" value={surveyData.type} onChange={handleChange} required={true}>
                         <option value="">Select survey type</option>
-                        <option selected value="pollard">Pollard</option>
+                        <option value="pollard">Pollard</option>
                         <option value="meandering">Meandering</option>
                         <option value="incidental">Incidental</option>
                     </select>
@@ -364,7 +388,7 @@ const SurveyForm = () => {
                     <label htmlFor="numSectionsInput" className="form-label">Number of Sections *</label>
                     <input type="number" id="numSectionsInput" name="numSections" className="form-control" value={surveyData.numSections} onChange={handleChange} onBlur={handleBlur} required={true}></input>
                     <div id="pollardSectionsInput">
-                        <label htmlFor="pollardSectionsInput" className="formLabel text-start">Sections *</label>
+                        <label htmlFor="pollardSectionsInput" className="formLabel text-start">Sections Names</label>
                         {sectionsInput}
                     </div>
                 </div>
@@ -376,13 +400,13 @@ const SurveyForm = () => {
                     <label htmlFor="numRecordersInput" className="form-label">Number of Recorders *</label>
                     <input type="number" id="numRecordersInput" name="numRecorders" className="form-control" value={surveyData.numRecorders} onChange={handleChange} onBlur={handleBlur} required={true}></input>
                     <div id="recorderNameInput" className="mb-3 text-start">
-                        <label htmlFor="recorderNameInput" className="form-label">Recorder Names *</label>
+                        <label htmlFor="recorderNameInput" className="form-label">Recorder Names</label>
                         {recorderNameInputs}
                     </div>
                 </div>
                 <div id="location" className="mb-3 text-start">
                     <label htmlFor="locationInput" className="form-label">Location *</label>
-                    <select id="locationInput" className="form-select" name="location" onBlur={handleBlur} required={true}>
+                    <select id="locationInput" className="form-select" name="location" value={surveyData.location} onChange={handleChange} required={true}>
                         <option value="" selected disabled>Select a location</option>
                             <option value="AL">Alabama</option>
                             <option value="AK">Alaska</option>
