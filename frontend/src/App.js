@@ -19,7 +19,6 @@ function App() {
         <Route path="/menu" element={<MainMenu />} />
         <Route path="/survey" element={<SurveyForm />}/>
         <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/survey" element={<SurveyForm />} />
         <Route path="/recording" element={<SurveyRecording />} />
         <Route path="/admin" element={<AdminPage />} />
       </Routes>

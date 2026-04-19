@@ -243,6 +243,8 @@ return ( <div className="container mt-4">
         className="form-control"
         name="numSections"
         value={settings.numSections}
+        min={1}
+        max={15}
         onChange={handleChange}
       />
     </div>
