@@ -16,7 +16,7 @@ const MAX_RECORDERS = 10;
 const MIN_SECTIONS = 1;
 const MAX_SECTIONS = 15;
 
-// initial pre-survey data on page load (should be changed to reflect user settings)
+// initial pre-survey data on page load
 const initialSurveyData = {
     name: "",
     type: "pollard",
@@ -291,15 +291,15 @@ const SurveyForm = () => {
                 temperatureUnit: settings.temperatureUnit === "F" ? "fahrenheit" : "celsius",
                 windSpeedUnit: settings.windType === "beaufort" ? "mph" : "kph"
             }));
-
-            // if(settings.numSections) {
-            //     addSectionInputs(settings.numSections);
-            // } else {
-            //     addSectionInputs(DEFAULT_NUM_SECTIONS);
-            // }
-
         } catch (err) {
             console.error("Failed to load settings:", err);
+            
+            setSurveyData(prev => ({
+                ...prev,
+                numSections: DEFAULT_NUM_SECTIONS,
+            }));
+            setSettingsNumSections(DEFAULT_NUM_SECTIONS);
+            addSectionInputs(DEFAULT_NUM_SECTIONS);
         }
     };
 
@@ -374,7 +374,7 @@ const SurveyForm = () => {
             <form id="surveyForm" className="form-group text-center" onSubmit={submitSurvey} noValidate>
                 <div className="mb-3 text-start">
                     <label htmlFor="surveyNameInput" className="form-label">Survey Name *</label>
-                    <input type="text" id="surveyNameInput" name="name" className="form-control" onBlur={handleBlur} value={surveyData.name} required={true}></input>
+                    <input type="text" id="surveyNameInput" name="name" className="form-control" onBlur={handleBlur} defaultValue={surveyData.name} required={true}></input>
                     <div className="invalid-feedback">Please enter a name.</div>
                 </div>
                 <div className="mb-3 text-start">
@@ -469,7 +469,7 @@ const SurveyForm = () => {
                     <label htmlFor="windSpeedInput" className="form-label">Wind Speed *</label>
                     <div className="input-group">
                         <input type="number" id="windSpeedInput" name="windSpeed" className="form-control" min={0} defaultValue={surveyData.windSpeed} onChange={handleChange} onBlur={handleBlur} required={true}></input>
-                        <select className="btn btn-outline-secondary dropdown-toggle" name="windSpeedUnit" onChange={changeSurveyUnits} value = {surveyUnits.windSpeedUnit}>
+                        <select className="btn btn-outline-secondary dropdown-toggle" name="windSpeedUnit" onChange={changeSurveyUnits} value={surveyUnits.windSpeedUnit}>
                             <option className="dropdown-item" value="kph">kph</option>
                             <option className="dropdown-item" value="mph">mph</option>
                         </select>

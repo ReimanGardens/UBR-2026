@@ -94,7 +94,7 @@ const SurveyRecording = () => {
 
 
     const fetchButterflies = () => {
-        fetch(`http://coms-4020-037.class.las.iastate.edu:8080/api/butterflies`)
+        fetch(`api/butterflies`)
             .then((response) => response.json())
             .then((data) => {
                 let addedButterflies: Array<Butterfly> = []; 
@@ -470,7 +470,7 @@ const SurveyRecording = () => {
                 locations: locationsTracked
             })
 
-        fetch(`http://coms-4020-037.class.las.iastate.edu:8080/api/surveys?userId=${userId}`, {
+        fetch(`api/surveys?userId=${userId}`, {
                 method: "POST",
                 headers: { 
                     "Accept": "application/json",
