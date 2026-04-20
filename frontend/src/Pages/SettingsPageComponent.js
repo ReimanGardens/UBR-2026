@@ -28,7 +28,7 @@ useEffect(() => {
       if (!userId) return;
 
       const response = await fetch(
-        `http://coms-4020-037.class.las.iastate.edu:8080/api/users/${userId}/settings`
+        `/api/users/${userId}/settings`
       );
 
       if (!response.ok) {
@@ -71,7 +71,7 @@ const saveSettings = async () => {
     const userId = user?.userId;
 
     const response = await fetch(
-      `http://coms-4020-037.class.las.iastate.edu:8080/api/users/${userId}/settings`,
+      `/api/users/${userId}/settings`,
       {
         method: "POST",
         headers: {
