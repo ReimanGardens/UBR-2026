@@ -1,6 +1,7 @@
 package com.butterfly.controller;
 
 import com.butterfly.dto.CreateSurveyRequest;
+import com.butterfly.dto.SubmitSurveyRequest;
 import com.butterfly.model.Survey;
 import com.butterfly.service.SurveyService;
 import jakarta.validation.Valid;
@@ -50,5 +51,15 @@ public class SurveyController {
     public ResponseEntity<Void> deleteSurvey(@PathVariable Long id) {
         surveyService.deleteSurvey(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/submitAll")
+    public ResponseEntity<Long> submitFullSurvey(
+            @PathVariable Long id,
+            @RequestParam Long userId,
+            @RequestBody SubmitSurveyRequest request) {
+
+        Long surveyId = surveyService.submitFullSurvey(userId, id, request);
+        return ResponseEntity.ok(surveyId);
     }
 }
