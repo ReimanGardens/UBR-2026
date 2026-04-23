@@ -12,6 +12,6 @@ import java.io.Serializable;
 @AllArgsConstructor
 public class SurveyDetailId implements Serializable {
 
-    private Integer surveyId;
+    private Long surveyId;
     private Long speciesId;
 }
