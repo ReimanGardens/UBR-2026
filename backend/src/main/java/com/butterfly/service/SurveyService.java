@@ -70,6 +70,7 @@ public class SurveyService {
                 detail.setSurvey(saved);
                 detail.setButterfly(butterfly);
                 detail.setCount(sighting.getTotal());
+                detail.setTotal(sighting.getTotal());
 
                 if (sighting.getSectionSightings() != null) {
                     ArrayList<String> sectionCounts = sighting.getSectionSightings().stream()
@@ -128,6 +129,7 @@ public class SurveyService {
                 detail.setSurvey(survey);
                 detail.setButterfly(butterfly);
                 detail.setCount(sighting.getTotal());
+                detail.setTotal(sighting.getTotal());
 
                 if (sighting.getSectionSightings() != null) {
                     ArrayList<String> sectionCounts = sighting.getSectionSightings().stream()

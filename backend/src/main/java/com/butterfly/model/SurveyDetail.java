@@ -30,6 +30,9 @@ public class SurveyDetail {
     @Column(name = "count", columnDefinition = "int default 1")
     private Integer count;
 
+    @Column(name = "total")
+    private Integer total;
+
     @Convert(converter = StringListConverter.class)
     @Column(name = "section_counts", columnDefinition = "TEXT")
     private ArrayList<String> sectionCounts;
