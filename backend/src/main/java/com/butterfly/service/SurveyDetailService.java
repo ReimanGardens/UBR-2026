@@ -37,7 +37,7 @@ public class SurveyDetailService {
         detail.setId(new SurveyDetailId(surveyId, speciesId));
         detail.setSurvey(survey);
         detail.setButterfly(butterfly);
-        detail.setCount(count);
+        detail.setTotal(count);
         detail.setNotes(notes);
         return surveyDetailRepository.save(detail);
     }
@@ -45,7 +45,7 @@ public class SurveyDetailService {
     public SurveyDetail updateDetail(Long surveyId, Long speciesId, Integer count, String notes) {
         SurveyDetail detail = surveyDetailRepository.findById(new SurveyDetailId(surveyId, speciesId))
                 .orElseThrow(() -> new RuntimeException("Survey detail not found"));
-        detail.setCount(count);
+        detail.setTotal(count);
         detail.setNotes(notes);
         return surveyDetailRepository.save(detail);
     }

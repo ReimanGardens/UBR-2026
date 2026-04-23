@@ -69,7 +69,6 @@ public class SurveyService {
                 detail.setId(detailId);
                 detail.setSurvey(saved);
                 detail.setButterfly(butterfly);
-                detail.setCount(sighting.getTotal());
                 detail.setTotal(sighting.getTotal());
 
                 if (sighting.getSectionSightings() != null) {
@@ -128,7 +127,6 @@ public class SurveyService {
                 detail.setId(detailId);
                 detail.setSurvey(survey);
                 detail.setButterfly(butterfly);
-                detail.setCount(sighting.getTotal());
                 detail.setTotal(sighting.getTotal());
 
                 if (sighting.getSectionSightings() != null) {

@@ -27,14 +27,11 @@ public class SurveyDetail {
     @JoinColumn(name = "species_id", nullable = false)
     private Butterfly butterfly;
 
-    @Column(name = "count", columnDefinition = "int default 1")
-    private Integer count;
-
     @Column(name = "total")
     private Integer total;
 
     @Convert(converter = StringListConverter.class)
-    @Column(name = "section_counts", columnDefinition = "TEXT")
+    @Column(name = "section_sightings", columnDefinition = "TEXT")
     private ArrayList<String> sectionCounts;
 
     @Column(name = "notes", columnDefinition = "TEXT")
