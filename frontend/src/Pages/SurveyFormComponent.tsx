@@ -3,6 +3,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min';
 import { JSX, MouseEvent, MouseEventHandler, ReactElement, useEffect, useState } from 'react';
 import { SubmitOptions, useNavigate } from "react-router-dom";
+import { getCurrentWeather } from "../utils/weather";
 
 import SurveyData from '../Classes/Interfaces/SurveyData';
 import SurveyUnits from '../Classes/Interfaces/SurveyUnits';
@@ -207,7 +208,17 @@ const SurveyForm = () => {
                 surveyData.temperature *= 1.0;
             }
 
-            localStorage.setItem("survey", JSON.stringify(surveyData));
+            navigator.geolocation.getCurrentPosition(async (pos) => {
+            const { latitude, longitude } = pos.coords;
+
+            const weatherStart = await getCurrentWeather(latitude, longitude);
+
+            const finalSurveyData ={
+                ...surveyData,
+                weatherStart
+            }
+
+            localStorage.setItem("survey", JSON.stringify(finalSurveyData));
             navigate("/recording");
 
             // fetch(`http://coms-4020-037.class.las.iastate.edu:8080/api/surveys?userId=${userId}`, {

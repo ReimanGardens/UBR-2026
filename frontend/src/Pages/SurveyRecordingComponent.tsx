@@ -7,6 +7,7 @@ import React, { JSX, useEffect, useState } from "react";
 import Butterfly from "../Classes/Butterfly.tsx"
 import SurveyData from "../Classes/Interfaces/SurveyData.tsx";
 import { useLocation, useNavigate } from "react-router-dom";
+import { getCurrentWeather } from "../utils/weather";
 
 const NUM_SECTIONS = 5;
 
@@ -388,7 +389,7 @@ const SurveyRecording = () => {
         }
     }
 
-    const changeSightings = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const change = (e: React.ChangeEvent<HTMLInputElement>) => {
         let {name, value} = e.target;
         let id = Number(e.target.dataset.speciesid);
         if(butterflySightings.get(id) == null) {
