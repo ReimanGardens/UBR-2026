@@ -7,6 +7,7 @@ import React, { JSX, useEffect, useState } from "react";
 import Butterfly from "../Classes/Butterfly.tsx"
 import SurveyData from "../Classes/Interfaces/SurveyData.tsx";
 import { useLocation, useNavigate } from "react-router-dom";
+import { getCurrentWeather } from "../utils/weather.tsx";
 
 const NUM_SECTIONS = 5;
 
@@ -169,14 +170,14 @@ const SurveyRecording = () => {
                     return(
                         <div id={label + "InputGroup"} className={"collapse " + family + "-" + subfamily + "-species input-group species-input-group m-2 w-auto"}>
                             <span id={label + "Span"} className={"w-25 input-group-text"}>{species.commonName}&nbsp;<i>{text}</i></span>
-                            <input id={label + "Input"} type="number" className="form-control" min={0} name={text} data-speciesid={species.id} defaultValue={getSightings(species.id)} onChange={changeSightings}></input>
+                            <input id={label + "Input"} type="number" className="form-control" min={0} name={text} data-speciesid={species.id} defaultValue={getSightings(species.id)} onChange={change}></input>
                         </div>
                     );
                 } else {
                     return(
                         <div id={label + "InputGroup"} className={"input-group m-2 w-auto"}>
                             <span id={label + "Span"} className={"w-25 input-group-text"}>{species.commonName}&nbsp;<i>{text}</i></span>
-                            <input id={label + "Input"} type="number" className="form-control" min={0} name={text} data-speciesid={species.id} defaultValue={getSightings(species.id)} onChange={changeSightings} ></input>
+                            <input id={label + "Input"} type="number" className="form-control" min={0} name={text} data-speciesid={species.id} defaultValue={getSightings(species.id)} onChange={change} ></input>
                         </div>
                     );
                 }
@@ -388,7 +389,7 @@ const SurveyRecording = () => {
         }
     }
 
-    const changeSightings = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const change = (e: React.ChangeEvent<HTMLInputElement>) => {
         let {name, value} = e.target;
         let id = Number(e.target.dataset.speciesid);
         if(butterflySightings.get(id) == null) {
@@ -423,12 +424,30 @@ const SurveyRecording = () => {
         }
     }
 
-    const onSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
+    const onSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();(e.target as HTMLElement).focus();
-        e.preventDefault();
         e.stopPropagation();
+        navigator.geolocation.getCurrentPosition(async (pos) => {
+        const { latitude, longitude } = pos.coords;
+
+        const weatherEnd = await getCurrentWeather(latitude, longitude);
 
         let survey = JSON.parse(localStorage.getItem("survey") as string);
+
+        const fullSurvey = {
+        ...survey,
+        weatherEnd,
+        startTime: startTime,
+        endTime: startTime + secondsElapsed,
+        secondsElapsed: secondsElapsed,
+        butterflySightings: Array.from(butterflySightings.values()),
+        locations: locationsTracked
+        };
+
+
+        console.log("FINAL SURVEY", fullSurvey);
+
+        
         alert(JSON.stringify(
             {
                 name: survey?.name,
@@ -494,7 +513,8 @@ const SurveyRecording = () => {
                 console.error('Error submitting survey:', error);
                 alert('Error submitting survey:'+error.message); // Display alert if there's an error
             });
-    }
+    });
+}
 
     useEffect(() => {
         let user = JSON.parse(localStorage.getItem("user") as string);
