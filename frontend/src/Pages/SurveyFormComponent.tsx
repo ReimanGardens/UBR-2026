@@ -3,7 +3,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min';
 import { JSX, MouseEvent, MouseEventHandler, ReactElement, useEffect, useState } from 'react';
 import { SubmitOptions, useNavigate } from "react-router-dom";
-import { getCurrentWeather } from "../utils/weather";
+import { getCurrentWeather } from '../utils/weather.tsx';
 
 import SurveyData from '../Classes/Interfaces/SurveyData';
 import SurveyUnits from '../Classes/Interfaces/SurveyUnits';
@@ -220,6 +220,7 @@ const SurveyForm = () => {
 
             localStorage.setItem("survey", JSON.stringify(finalSurveyData));
             navigate("/recording");
+        });
 
             // fetch(`http://coms-4020-037.class.las.iastate.edu:8080/api/surveys?userId=${userId}`, {
             //     method: "POST",
