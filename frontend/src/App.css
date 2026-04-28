@@ -1,88 +1,82 @@
-/* Lepidoptera — naturalist field-tool design system */
+.App {
+  text-align: center;
+}
 
-/* Mobile container used by all pages */
-.lep-page {
+.App-logo {
+  height: 40vmin;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .App-logo {
+    animation: App-logo-spin infinite 20s linear;
+  }
+}
+
+.App-header {
+  background-color: #282c34;
   min-height: 100vh;
-  background: #F5F1E8;
-  display: flex;
-  justify-content: center;
-}
-
-.lep-page-inner {
-  width: 100%;
-  max-width: 430px;
   display: flex;
   flex-direction: column;
-  position: relative;
-}
-
-/* Recording screen is full-height with internal scroll */
-.lep-recording {
-  height: 100vh;
-  background: #F5F1E8;
-  display: flex;
+  align-items: center;
   justify-content: center;
+  font-size: calc(10px + 2vmin);
+  color: white;
 }
 
-.lep-recording-inner {
+.App-link {
+  color: #61dafb;
+}
+
+@keyframes App-logo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Survey Form */
+#surveyForm {
+  width: 855px;
+  margin:0 auto;
+  text-align: center
+}
+
+/* Survey Recording */
+
+#surveyRecording {
+  margin-left: auto;
+  margin-right: auto;
+
+}
+
+.top-bar {
+  top: 0;
   width: 100%;
-  max-width: 430px;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  overflow: hidden;
-}
-
-/* Sticky bottom CTA gradient footer */
-.lep-sticky-footer {
   position: sticky;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 12px 20px 32px;
-  background: linear-gradient(to top, #F5F1E8 60%, rgba(245,241,232,0));
+  z-index: 1000;
 }
 
-/* Segmented control */
-.lep-seg {
-  display: flex;
-  background: #EBE5D6;
-  border-radius: 14px;
-  padding: 4px;
-  gap: 4px;
+.family-dropdown {
+  text-align: left;
+  background-color: #228B22;
 }
 
-.lep-seg-btn {
-  flex: 1;
-  height: 44px;
-  border: none;
-  border-radius: 10px;
-  cursor: pointer;
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  transition: background 0.15s, color 0.15s;
+.family-dropdown:hover {
+  text-align: left;
+  background-color: #4CBB17;
 }
 
-.lep-seg-btn.active {
-  background: #fff;
-  color: #1B1F1A;
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+.subfamily-dropdown {
+  text-align: left;
+  background-color: #50C878;
 }
 
-.lep-seg-btn:not(.active) {
-  background: transparent;
-  color: #5C6258;
+.subfamily-dropdown:hover {
+  text-align: left;
+  background-color: #AFE1AF;
 }
 
-/* Range slider accent */
-input[type="range"] {
-  accent-color: #2D5016;
-}
 
-/* Remove default button styles */
-button {
-  -webkit-tap-highlight-color: transparent;
-}
