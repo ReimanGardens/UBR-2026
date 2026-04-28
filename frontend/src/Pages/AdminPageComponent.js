@@ -46,6 +46,7 @@ export default function AdminPageComponent() {
       const res = await fetch("api/butterflies");
       const data = await res.json();
       setButterflies(data);
+      setFilteredButterflies(data);
     } catch (err) {
       console.error(err);
       alert("Failed to load butterflies");
