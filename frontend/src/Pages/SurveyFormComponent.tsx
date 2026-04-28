@@ -1,509 +1,555 @@
 import '../App.css';
-import 'bootstrap/dist/css/bootstrap.min.css'; 
-import 'bootstrap/dist/js/bootstrap.bundle.min';
-import { JSX, MouseEvent, MouseEventHandler, ReactElement, useEffect, useState } from 'react';
-import { SubmitOptions, useNavigate } from "react-router-dom";
-import { getCurrentWeather } from '../Utils/weather.tsx';
-
+import { useEffect, useState } from 'react';
+import { useNavigate } from "react-router-dom";
+import { T, US_STATES } from '../tokens';
 import SurveyData from '../Classes/Interfaces/SurveyData';
 import SurveyUnits from '../Classes/Interfaces/SurveyUnits';
 
 const DEFAULT_NUM_RECORDERS = 1;
 const DEFAULT_NUM_SECTIONS = 5;
-
 const MIN_RECORDERS = 1;
 const MAX_RECORDERS = 10;
-
 const MIN_SECTIONS = 1;
 const MAX_SECTIONS = 15;
 
-// initial pre-survey data on page load
-const initialSurveyData = {
-    name: "",
-    type: "pollard",
-    numSections: 0,
-    sections: [],
-    description: "",
-    numRecorders: 0,
-    recorderNames: [], // array of strings
-    location: "", // state code
-    windSpeed: 0,
-    cloudCoverage: 0,
-    temperature: 0,
-    longitude: 0.0,
-    latitude: 0.0
+const initialSurveyData: SurveyData = {
+  name: "", type: "pollard", numSections: 0, sections: [], description: "",
+  numRecorders: 0, recorderNames: [], location: "", windSpeed: 0,
+  cloudCoverage: 0, temperature: 0, longitude: 0.0, latitude: 0.0,
+};
+
+const initialSurveyUnits: SurveyUnits = { windSpeedUnit: "kph", temperatureUnit: "celsius" };
+
+// ─── Icons ─────────────────────────────────────────────────────────────
+const ArrowLeft = () => (
+  <svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+    <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+const ArrowRight = () => (
+  <svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+    <path d="M9 6l6 6-6 6" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+const CloudIcon = () => (
+  <svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+    <path d="M7 18h10a4 4 0 00.5-7.95A6 6 0 005.5 11 4 4 0 007 18z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+  </svg>
+);
+const WindIcon = () => (
+  <svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+    <path d="M3 8h11a3 3 0 100-6M3 16h15a3 3 0 110 6M3 12h7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+  </svg>
+);
+const ThermoIcon = () => (
+  <svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+    <path d="M14 14V5a2 2 0 10-4 0v9a4 4 0 104 0z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+  </svg>
+);
+const PinIcon = () => (
+  <svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+    <path d="M12 22s7-7 7-12a7 7 0 10-14 0c0 5 7 12 7 12z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+    <circle cx="12" cy="10" r="2.5" stroke="currentColor" strokeWidth="1.8" />
+  </svg>
+);
+const LeafIcon = () => (
+  <svg width={40} height={40} viewBox="0 0 24 24" fill="none">
+    <path d="M20 4c0 9-5 16-14 16-1 0-2-.1-2.5-.3 0-9 5-15.7 14-15.7 1 0 2 .1 2.5 0z" stroke={T.forest} strokeWidth="1.6" strokeLinejoin="round" />
+    <path d="M4 20l10-10" stroke={T.forest} strokeWidth="1.6" strokeLinecap="round" />
+  </svg>
+);
+
+// ─── Shared atoms ─────────────────────────────────────────────────────
+function FieldLabel({ children, hint }: { children: React.ReactNode; hint?: string }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
+      <label style={{ fontFamily: T.font, fontSize: 14, fontWeight: 600, color: T.ink, letterSpacing: '0.01em' }}>
+        {children}
+      </label>
+      {hint && <span style={{ fontFamily: T.font, fontSize: 12, color: T.ink3 }}>{hint}</span>}
+    </div>
+  );
 }
 
-const initialSurveyUnits = {
-    windSpeedUnit: "kph",
-    temperatureUnit: "celsius"
+function FieldWrap({ label, hint, children }: { label?: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div style={{ marginBottom: 18 }}>
+      {label && <FieldLabel hint={hint}>{label}</FieldLabel>}
+      {children}
+    </div>
+  );
 }
 
-// React component for the survey form
+function TextInput({ value, onChange, placeholder, type = 'text', leadingIcon, style = {} }: any) {
+  return (
+    <div style={{
+      display: 'flex', alignItems: 'center',
+      background: T.card, borderRadius: T.r.md, border: `1px solid ${T.line}`,
+      height: 54, paddingLeft: leadingIcon ? 14 : 16, ...style,
+    }}>
+      {leadingIcon && <span style={{ color: T.ink3, marginRight: 10, display: 'flex' }}>{leadingIcon}</span>}
+      <input type={type} value={value} onChange={onChange} placeholder={placeholder} style={{
+        flex: 1, height: '100%', border: 'none', outline: 'none', background: 'transparent',
+        fontFamily: T.font, fontSize: 17, color: T.ink, padding: '0 16px 0 0',
+        letterSpacing: '-0.01em', minWidth: 0,
+      }} />
+    </div>
+  );
+}
+
+function SelectInput({ value, onChange, children, leadingIcon }: any) {
+  return (
+    <div style={{
+      position: 'relative', display: 'flex', alignItems: 'center',
+      background: T.card, borderRadius: T.r.md, border: `1px solid ${T.line}`, height: 54,
+      paddingLeft: leadingIcon ? 14 : 16, paddingRight: 14,
+    }}>
+      {leadingIcon && <span style={{ color: T.ink3, marginRight: 10, display: 'flex' }}>{leadingIcon}</span>}
+      <select value={value} onChange={onChange} style={{
+        flex: 1, height: '100%', border: 'none', outline: 'none', background: 'transparent',
+        fontFamily: T.font, fontSize: 17, color: T.ink, appearance: 'none', WebkitAppearance: 'none',
+        letterSpacing: '-0.01em', cursor: 'pointer', minWidth: 0,
+      }}>
+        {children}
+      </select>
+      <span style={{ color: T.ink3, pointerEvents: 'none', display: 'flex' }}>
+        <svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+          <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+    </div>
+  );
+}
+
+function Stepper({ value, onChange, min = 0, max = 99 }: { value: number; onChange: (v: number) => void; min?: number; max?: number }) {
+  const btn = (content: React.ReactNode, onClick: () => void, disabled: boolean) => (
+    <button type="button" onClick={onClick} disabled={disabled} style={{
+      width: 64, height: 64, border: `1px solid ${T.line}`,
+      background: disabled ? T.bgDeep : T.card,
+      color: disabled ? T.ink3 : T.ink, cursor: disabled ? 'default' : 'pointer',
+      borderRadius: T.r.md, display: 'flex', alignItems: 'center', justifyContent: 'center',
+    }}>{content}</button>
+  );
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      {btn(<svg width={20} height={20} viewBox="0 0 24 24" fill="none"><path d="M5 12h14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>, () => onChange(Math.max(min, value - 1)), value <= min)}
+      <div style={{
+        flex: 1, height: 64, background: T.card, borderRadius: T.r.md, border: `1px solid ${T.line}`,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontFamily: T.fontDisplay, fontSize: 26, fontWeight: 600, color: T.ink, letterSpacing: '-0.02em',
+      }}>{value}</div>
+      {btn(<svg width={20} height={20} viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>, () => onChange(Math.min(max, value + 1)), value >= max)}
+    </div>
+  );
+}
+
+function Segmented({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
+  return (
+    <div style={{ display: 'flex', background: T.bgDeep, borderRadius: T.r.md, padding: 4, gap: 4 }}>
+      {options.map(o => {
+        const active = o.value === value;
+        return (
+          <button key={o.value} type="button" onClick={() => onChange(o.value)} style={{
+            flex: 1, height: 44, border: 'none',
+            background: active ? T.card : 'transparent',
+            color: active ? T.ink : T.ink2,
+            fontFamily: T.font, fontSize: 15, fontWeight: active ? 600 : 500,
+            borderRadius: T.r.sm, cursor: 'pointer',
+            boxShadow: active ? '0 1px 3px rgba(0,0,0,0.06)' : 'none',
+            letterSpacing: '-0.01em',
+          }}>{o.label}</button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── Main form component ───────────────────────────────────────────────
 const SurveyForm = () => {
-    const [userId, setUserId] = useState();
+  const [userId, setUserId] = useState<any>();
+  const [step, setStep] = useState(0);
+  const [surveyData, setSurveyData] = useState<SurveyData>(initialSurveyData);
+  const [surveyUnits, setSurveyUnits] = useState<SurveyUnits>(initialSurveyUnits);
 
-    const [surveyData, setSurveyData] = useState<SurveyData>(initialSurveyData);
-    const [settingsNumSections, setSettingsNumSections] = useState(0);
-    const [surveyUnits, setSurveyUnits] = useState<SurveyUnits>(initialSurveyUnits);
-    const [recorderNameInputs, setRecorderNameInputs] = useState<Array<JSX.Element>>([]);
-    const [sectionsInput, setSectionsInput] = useState<Array<JSX.Element>>([]);
+  const navigate = useNavigate();
 
-    const navigate = useNavigate();
-    
-    // adds or removes JSX elements for inputs based on the value of numRecorders
-    const addRecorderNameInputs = (numRecorders: number) => {
-        let prevNumRecorders = surveyData.numRecorders;
+  const u = (key: string, value: any) => setSurveyData(prev => ({ ...prev, [key]: value }));
 
-        const newRecorderInput = (index: number) => {
-            return (
-                <div>
-                    <input type="text" id={"recorderNameInput" + index} data-index={index} name="recorderName" className="form-control mb-1" onBlur={handleBlur}></input>
-                </div>
-            );
-        }
+  const changeSurveyUnits = (key: string, value: string) =>
+    setSurveyUnits(prev => ({ ...prev, [key]: value }));
 
-        if(numRecorders > prevNumRecorders) {
-            let addedInputs: Array<JSX.Element> = [];
-            for(let i = prevNumRecorders; i < numRecorders; i++) {
-                addedInputs.push(newRecorderInput(i));
-            }
-            setRecorderNameInputs(recorderNameInputs.concat(addedInputs));
-        } else if (numRecorders < prevNumRecorders) {
-            setRecorderNameInputs(recorderNameInputs.splice(prevNumRecorders - numRecorders - 1, numRecorders));
-        }
-
-        
-        surveyData.recorderNames = surveyData.recorderNames.slice(0, numRecorders);    
+  const submitSurvey = () => {
+    let data = { ...surveyData };
+    if (surveyUnits.windSpeedUnit === "mph") {
+      data.windSpeed = data.windSpeed * 1.609;
     }
-
-    const addSectionInputs = (numSections: number) => {
-        let prevNumSections = surveyData.numSections;
-
-        const newSectionInput = (index: number) => {
-
-            let character = String.fromCharCode(65 + Number(index))
-            return (
-                <div>
-                    <input type="text" id={"sectionInput" + index} data-index={index} name="sectionName" className="form-control mb-1" placeholder={character} onBlur={handleBlur}></input>
-                </div>
-            );
-        }
-
-        if(numSections > prevNumSections) {
-            let addedInputs: Array<JSX.Element> = [];
-            for(let i = prevNumSections; i < numSections; i++) {
-                addedInputs.push(newSectionInput(i));
-            }
-            setSectionsInput(sectionsInput.concat(addedInputs));
-        } else if (numSections < prevNumSections) {
-            setSectionsInput(sectionsInput.splice(prevNumSections - numSections - 1, numSections));
-        }
-
-        
-        surveyData.sections = surveyData.sections.slice(0, numSections);    
+    if (surveyUnits.temperatureUnit === "fahrenheit") {
+      data.temperature = Math.round(((data.temperature - 32.0) / 1.8) * 1000) / 1000;
     }
+    localStorage.setItem("survey", JSON.stringify(data));
+    navigate("/recording");
+  };
 
-    // updates the state of surveyData when HTML element is changed
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement> & React.ChangeEvent<HTMLSelectElement>) => {
-        e.target.focus();
-        let { name, value } = e.target;
-
-        switch(name) {
-            case "numRecorders":
-                if(Number(value) < MIN_RECORDERS) {value = MIN_RECORDERS.toString();}
-                else if(Number(value) > MAX_RECORDERS) {value = MAX_RECORDERS.toString();}
-                addRecorderNameInputs(Number(value));
-                break;
-            case "numSections":
-                if(Number(value) < MIN_SECTIONS) {value = MIN_SECTIONS.toString();}
-                else if(Number(value) > MAX_SECTIONS) {value = MAX_SECTIONS.toString();}
-                addSectionInputs(Number(value));
-                break;
-            default:
-                break;
-        }
-
-        setSurveyData(prevState => ({
-            ...prevState,
-            [name]: value
-        }));
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    let v: any = value;
+    if (name === 'numRecorders') {
+      const n = Math.min(MAX_RECORDERS, Math.max(MIN_RECORDERS, Number(value)));
+      v = n;
+      setSurveyData(prev => ({
+        ...prev,
+        numRecorders: n,
+        recorderNames: prev.recorderNames.slice(0, n),
+      }));
+      return;
     }
-
-    // updates the state of surveyData when HTML element is blurred (unfocused)
-    const handleBlur = (e: React.FocusEvent<HTMLFormElement> & React.FocusEvent<HTMLSelectElement> & React.FocusEvent<HTMLInputElement> & React.FocusEvent<HTMLTextAreaElement>) => {
-        let { name, value } = e.target;
-
-        switch(name) {
-            case "section": {
-                let index = Number(e.target.dataset.index);
-                surveyData.sections[index] = value;
-                break;
-            }
-            case "sectionName": {
-                let index = Number(e.target.dataset.index);
-                surveyData.sections[index] = value;
-            }
-            case "recorderName": {
-                let index = Number(e.target.dataset.index);
-                surveyData.recorderNames[index] = value;
-                break;
-            }
-            case "windSpeed": {
-                let numValue = Number(value);
-                if(numValue < 0) {numValue = 0;}
-                value = numValue.toString();
-                break;
-            }
-            case "cloudCoverage": {
-                let numValue = Number(value);
-                numValue -= numValue % 10;
-                if(numValue < 0) {numValue = 0;}
-                else if(numValue > 100) {numValue = 100;}
-                value = numValue.toString();
-                break;
-            }
-            default:
-        }
-
-        if(name !== "recorderName" && name !== "sectionName" && name !== "section") {
-            setSurveyData(prevState => ({
-                ...prevState,
-                [name]: value
-            }));
-        }
-
-        e.target.value = value;
+    if (name === 'numSections') {
+      const n = Math.min(MAX_SECTIONS, Math.max(MIN_SECTIONS, Number(value)));
+      v = n;
+      setSurveyData(prev => ({
+        ...prev,
+        numSections: n,
+        sections: prev.sections.slice(0, n),
+      }));
+      return;
     }
-    
-    const changeSurveyUnits = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        let { name, value } = e.target;
-        setSurveyUnits(prevState => ({
-            ...prevState,
-            [name]: value
-        }));
-    }
+    setSurveyData(prev => ({ ...prev, [name]: v }));
+  };
 
-    const submitSurvey = (e: React.SubmitEvent<HTMLFormElement>) => {
-        (e.target as HTMLElement).focus();
-        e.preventDefault();
-        e.stopPropagation();
-        let form = document.getElementById("surveyForm") as HTMLFormElement;
-        if(!form.checkValidity()) {
-            form.classList.add('was-validated');
-            return;
-        } else {
-            // Convert to metric
-            if(surveyUnits.windSpeedUnit === "mph") {
-                surveyData.windSpeed *= 1.609;
-                // alert(surveyData.windSpeed);
-            } else {
-                surveyData.windSpeed *= 1.0;
-            }
+  const updateSectionName = (i: number, val: string) => {
+    const s = [...surveyData.sections];
+    s[i] = val;
+    u('sections', s);
+  };
 
-            if(surveyUnits.temperatureUnit === "fahrenheit") {
-                surveyData.temperature = Math.round(((surveyData.temperature - 32.0) / 1.8) * 1000) / 1000;
-                // alert(surveyData.temperature);
-            } else {
-                surveyData.temperature *= 1.0;
-            }
+  const updateRecorderName = (i: number, val: string) => {
+    const r = [...surveyData.recorderNames];
+    r[i] = val;
+    u('recorderNames', r);
+  };
 
-            navigator.geolocation.getCurrentPosition(async (pos) => {
-            const { latitude, longitude } = pos.coords;
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem("user") as string);
+    if (user) { setUserId(user?.userId); } else { navigate("/"); }
+    setSurveyData(prev => ({ ...prev, numRecorders: DEFAULT_NUM_RECORDERS }));
+  }, []);
 
-            const weatherStart = await getCurrentWeather(latitude, longitude);
-
-            const finalSurveyData ={
-                ...surveyData,
-                weatherStart
-            }
-
-            localStorage.setItem("survey", JSON.stringify(finalSurveyData));
-            navigate("/recording");
-        });
-
-            // fetch(`http://coms-4020-037.class.las.iastate.edu:8080/api/surveys?userId=${userId}`, {
-            //     method: "POST",
-            //     headers: { 
-            //         "Accept": "application/json",
-            //         "Content-Type": "application/json" 
-            //     },
-            //     body: JSON.stringify(surveyData)
-            // })
-            // .then(response => {
-            //     if (response.status !== 201){
-            //         return response.json()
-            //         .then(errData =>{
-            //             throw new Error(`POST response was not ok :\n Status:${response.status}. \n Error: ${errData.error}`);
-            //         })
-            //     }
-            //     return response.json();
-            // })
-            // .then(data => {
-            //     localStorage.setItem("survey", JSON.stringify(data));
-            //     navigate("/recording");
-            // })
-            // .catch(error => {
-            //     console.error('Error creating survey:', error);
-            //     alert('Error creating survey:'+error.message); // Display alert if there's an error
-            // });
-        }
-    }
-
-    useEffect(() => {
-        let user = JSON.parse(localStorage.getItem("user") as string);
-        if(user) {
-            setUserId(user?.userId);
-        } else {
-            navigate("/login");
-        }
-        
-        addRecorderNameInputs(DEFAULT_NUM_RECORDERS);
-        setSurveyData(prevState => ({
-            ...prevState,
-            ["numRecorders"]: DEFAULT_NUM_RECORDERS,
-        }))
-    }, [])
-
-
-    useEffect(() => {
+  useEffect(() => {
     const fetchSettings = async () => {
-        try {
-            if (!userId) return;
-
-            const response = await fetch(
-                `api/users/${userId}/settings`
-            );
-
-            if (!response.ok) throw new Error("No settings found");
-
-            const settings = await response.json();
-
-            console.log("Loaded settings:", settings);
-
-            if(settings.numSections) {
-                setSettingsNumSections(settings.numSections);
-                addSectionInputs(settings.numSections);
-            } else {
-                setSettingsNumSections(DEFAULT_NUM_SECTIONS);
-                addSectionInputs(DEFAULT_NUM_SECTIONS);
-            }
-            
-
-            setSurveyData(prev => ({
-                ...prev,
-                name: settings.defaultSurveyName || "",
-                type: settings.surveyType || "pollard",
-                location: settings.location || "",
-                numSections: settings.numSections || DEFAULT_NUM_SECTIONS,
-            }));
-
-            setSurveyUnits(prev => ({
-                ...prev,
-                temperatureUnit: settings.temperatureUnit === "F" ? "fahrenheit" : "celsius",
-                windSpeedUnit: settings.windType === "beaufort" ? "mph" : "kph"
-            }));
-        } catch (err) {
-            console.error("Failed to load settings:", err);
-            
-            setSurveyData(prev => ({
-                ...prev,
-                numSections: DEFAULT_NUM_SECTIONS,
-            }));
-            setSettingsNumSections(DEFAULT_NUM_SECTIONS);
-            addSectionInputs(DEFAULT_NUM_SECTIONS);
-        }
+      try {
+        if (!userId) return;
+        const response = await fetch(`api/users/${userId}/settings`);
+        if (!response.ok) throw new Error("No settings found");
+        const settings = await response.json();
+        const ns = settings.numSections || DEFAULT_NUM_SECTIONS;
+        setSurveyData(prev => ({
+          ...prev,
+          name: settings.defaultSurveyName || "",
+          type: settings.surveyType || "pollard",
+          location: settings.location || "",
+          numSections: ns,
+        }));
+        setSurveyUnits(prev => ({
+          temperatureUnit: settings.temperatureUnit === "F" ? "fahrenheit" : "celsius",
+          windSpeedUnit: settings.windType === "beaufort" ? "mph" : "kph",
+        }));
+      } catch (err) {
+        console.error("Failed to load settings:", err);
+        setSurveyData(prev => ({ ...prev, numSections: DEFAULT_NUM_SECTIONS }));
+      }
     };
-
     fetchSettings();
-}, [userId]);
+  }, [userId]);
 
-    useEffect(() => {
-        if (surveyData.type === "pollard") {
-            setSurveyData(prevState => ({
-            ...prevState,
-            ["numSections"]: settingsNumSections,
-            ["numRecorders"]: DEFAULT_NUM_RECORDERS,
-            }));
-            (document.getElementById("pollardSections") as HTMLElement).style.display = "block";
-            (document.getElementById("recorders") as HTMLElement).style.display = "block";
-            (document.getElementById("recorders") as HTMLElement).setAttribute("required", "true");
-            (document.getElementById("recorderNameInput") as HTMLElement).style.display = "block"; 
-            (document.getElementById("recorderNameInput") as HTMLElement).setAttribute("required", "true");
-            (document.getElementById("windSpeed") as HTMLElement).style.display = "block";
-            (document.getElementById("windSpeed") as HTMLElement).setAttribute("required", "true");
-            (document.getElementById("cloudCoverage") as HTMLElement).style.display = "block";
-            (document.getElementById("cloudCoverage") as HTMLElement).setAttribute("required", "true");
-            (document.getElementById("temperature") as HTMLElement).style.display = "block";
-            (document.getElementById("temperature") as HTMLElement).setAttribute("required", "true");
-            addSectionInputs(settingsNumSections);
-            addRecorderNameInputs(DEFAULT_NUM_RECORDERS);
-        } else if (surveyData.type === "meandering") {
-            setSurveyData(prevState => ({
-            ...prevState,
-            ["numSections"]: 0,
-            ["sections"]: [],
-            ["numRecorders"]: DEFAULT_NUM_RECORDERS
-            }));
-            (document.getElementById("pollardSections") as HTMLElement).style.display = "none";
-            (document.getElementById("recorders") as HTMLElement).style.display = "block";
-            (document.getElementById("recorders") as HTMLElement).setAttribute("required", "true");
-            (document.getElementById("recorderNameInput") as HTMLElement).style.display = "block";
-            (document.getElementById("recorderNameInput") as HTMLElement).setAttribute("required", "true");
-            (document.getElementById("windSpeed") as HTMLElement).style.display = "block";
-            (document.getElementById("windSpeed") as HTMLElement).setAttribute("required", "true");
-            (document.getElementById("cloudCoverage") as HTMLElement).style.display = "block";
-            (document.getElementById("cloudCoverage") as HTMLElement).setAttribute("required", "true");
-            (document.getElementById("temperature") as HTMLElement).style.display = "block";
-            (document.getElementById("temperature") as HTMLElement).setAttribute("required", "true");
-            addSectionInputs(0);
-            addRecorderNameInputs(DEFAULT_NUM_RECORDERS);
-        } else {
-            setSurveyData(prevState => ({
-            ...prevState,
-            ["numSections"]: 0,
-            ["sections"]: [],
-            ["numRecorders"]: 0,
-            ["recorderNames"]: []
-            }));
-            (document.getElementById("pollardSections") as HTMLElement).style.display = "none";
-            (document.getElementById("recorders") as HTMLElement).style.display = "none";
-            (document.getElementById("recorders") as HTMLElement).setAttribute("required", "false");
-            (document.getElementById("recorderNameInput") as HTMLElement).style.display = "none";
-            (document.getElementById("recorderNameInput") as HTMLElement).setAttribute("required", "false");
-            (document.getElementById("windSpeed") as HTMLElement).style.display = "none";
-            (document.getElementById("windSpeed") as HTMLElement).setAttribute("required", "false");
-            (document.getElementById("cloudCoverage") as HTMLElement).style.display = "none";
-            (document.getElementById("cloudCoverage") as HTMLElement).setAttribute("required", "false");
-            (document.getElementById("temperature") as HTMLElement).style.display = "none";
-            (document.getElementById("temperature") as HTMLElement).setAttribute("required", "false");
-            addSectionInputs(0);
-            addRecorderNameInputs(0);
-        }
-    }, [surveyData.type])
-    
-    return (
-            <form id="surveyForm" className="form-group text-center" onSubmit={submitSurvey} noValidate>
-                <div className="mb-3 text-start">
-                    <label htmlFor="surveyNameInput" className="form-label">Survey Name *</label>
-                    <input type="text" id="surveyNameInput" name="name" className="form-control" onBlur={handleBlur} defaultValue={surveyData.name} required={true}></input>
-                    <div className="invalid-feedback">Please enter a name.</div>
+  const steps = [
+    { id: 'basics', label: 'Basics' },
+    { id: 'route', label: 'Route' },
+    { id: 'team', label: 'Team' },
+    { id: 'conditions', label: 'Conditions' },
+  ];
+
+  const canContinue = () => {
+    if (step === 0) return surveyData.name.trim().length > 0;
+    if (step === 3) return surveyData.location.length > 0;
+    return true;
+  };
+
+  const advance = () => {
+    if (step < steps.length - 1) setStep(step + 1);
+    else submitSurvey();
+  };
+
+  return (
+    <div className="lep-page">
+      <div className="lep-page-inner">
+        {/* Header */}
+        <div style={{
+          display: 'flex', alignItems: 'center', padding: '54px 16px 12px', gap: 8, background: T.bg,
+          position: 'sticky', top: 0, zIndex: 10,
+        }}>
+          <button type="button" onClick={() => step === 0 ? navigate('/menu') : setStep(step - 1)} style={{
+            width: 40, height: 40, border: 'none', background: 'transparent',
+            borderRadius: T.r.pill, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            color: T.ink, cursor: 'pointer', flexShrink: 0,
+          }}><ArrowLeft /></button>
+          <div style={{ flex: 1, textAlign: 'center', minWidth: 0 }}>
+            <div style={{ fontFamily: T.fontDisplay, fontSize: 17, fontWeight: 600, color: T.ink, letterSpacing: '-0.01em' }}>New survey</div>
+            <div style={{ fontFamily: T.font, fontSize: 12, color: T.ink2, marginTop: 1 }}>Step {step + 1} of {steps.length} · {steps[step].label}</div>
+          </div>
+          <div style={{ width: 40 }} />
+        </div>
+
+        {/* Progress bar */}
+        <div style={{ padding: '0 20px 20px', display: 'flex', gap: 6 }}>
+          {steps.map((s, i) => (
+            <div key={s.id} style={{
+              flex: 1, height: 4, borderRadius: 2,
+              background: i <= step ? T.forest : T.bgDeep,
+              transition: 'background 0.2s',
+            }} />
+          ))}
+        </div>
+
+        {/* Step content */}
+        <div style={{ padding: '0 20px', flex: 1, overflowY: 'auto', paddingBottom: 120 }}>
+
+          {/* Step 0: Basics */}
+          {step === 0 && (
+            <>
+              <FieldWrap label="Survey name">
+                <TextInput
+                  value={surveyData.name}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => u('name', e.target.value)}
+                  placeholder="e.g. Neal Smith Refuge — May"
+                />
+              </FieldWrap>
+
+              <FieldWrap label="Survey type">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {[
+                    { v: 'pollard', t: 'Pollard transect', d: 'Walk fixed sections, count by section' },
+                    { v: 'meandering', t: 'Meandering', d: 'Walk freely, single tally' },
+                    { v: 'incidental', t: 'Incidental', d: 'Quick sightings only, no team' },
+                  ].map(o => {
+                    const active = surveyData.type === o.v;
+                    return (
+                      <button key={o.v} type="button" onClick={() => u('type', o.v)} style={{
+                        padding: '14px 16px', borderRadius: T.r.md, textAlign: 'left',
+                        background: active ? T.forestSoft : T.card,
+                        border: `1.5px solid ${active ? T.forest : T.line}`,
+                        cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12,
+                      }}>
+                        <div style={{
+                          width: 22, height: 22, borderRadius: 9999, flexShrink: 0,
+                          border: `2px solid ${active ? T.forest : T.lineStrong}`,
+                          background: active ? T.forest : 'transparent',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        }}>
+                          {active && <div style={{ width: 8, height: 8, borderRadius: 9999, background: '#fff' }} />}
+                        </div>
+                        <div>
+                          <div style={{ fontFamily: T.font, fontSize: 15, fontWeight: 600, color: T.ink }}>{o.t}</div>
+                          <div style={{ fontFamily: T.font, fontSize: 13, color: T.ink2, marginTop: 1 }}>{o.d}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
-                <div className="mb-3 text-start">
-                    <label htmlFor="surveyTypeSelect" className="form-label">Survey Type *</label>
-                    <select id="surveyTypeSelect" name="type" className="form-select" value={surveyData.type} onChange={handleChange} required={true}>
-                        <option value="">Select survey type</option>
-                        <option value="pollard">Pollard</option>
-                        <option value="meandering">Meandering</option>
-                        <option value="incidental">Incidental</option>
-                    </select>
-                    <div className="invalid-feedback">Please select a survey type.</div>
-                </div>
-                <div id="pollardSections" className="mb-3 text-start">
-                    <label htmlFor="numSectionsInput" className="form-label">Number of Sections *</label>
-                    <input type="number" id="numSectionsInput" name="numSections" className="form-control" value={surveyData.numSections} onChange={handleChange} onBlur={handleBlur} required={true}></input>
-                    <div id="pollardSectionsInput">
-                        <label htmlFor="pollardSectionsInput" className="formLabel text-start">Sections Names</label>
-                        {sectionsInput}
+              </FieldWrap>
+
+              <FieldWrap label="Description" hint="Optional">
+                <textarea
+                  name="description"
+                  value={surveyData.description}
+                  onChange={handleChange}
+                  placeholder="Notes about today's visit…"
+                  rows={3}
+                  style={{
+                    width: '100%', padding: 16,
+                    background: T.card, border: `1px solid ${T.line}`, borderRadius: T.r.md,
+                    fontFamily: T.font, fontSize: 16, color: T.ink, outline: 'none', resize: 'vertical',
+                  }}
+                />
+              </FieldWrap>
+            </>
+          )}
+
+          {/* Step 1: Route */}
+          {step === 1 && surveyData.type === 'pollard' && (
+            <>
+              <FieldWrap label="Number of sections" hint={`A through ${String.fromCharCode(64 + (surveyData.numSections || 1))}`}>
+                <Stepper
+                  value={surveyData.numSections || DEFAULT_NUM_SECTIONS}
+                  onChange={v => setSurveyData(prev => ({ ...prev, numSections: v, sections: prev.sections.slice(0, v) }))}
+                  min={MIN_SECTIONS} max={MAX_SECTIONS}
+                />
+              </FieldWrap>
+              <FieldWrap label="Section names" hint="Optional">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {Array.from({ length: surveyData.numSections || DEFAULT_NUM_SECTIONS }).map((_, i) => (
+                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <div style={{
+                        width: 44, height: 54, borderRadius: T.r.md, background: T.forestSoft,
+                        color: T.forest, fontFamily: T.fontDisplay, fontSize: 18, fontWeight: 700,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                      }}>{String.fromCharCode(65 + i)}</div>
+                      <div style={{ flex: 1 }}>
+                        <TextInput
+                          value={surveyData.sections[i] || ''}
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateSectionName(i, e.target.value)}
+                          placeholder={`Section ${String.fromCharCode(65 + i)}`}
+                        />
+                      </div>
                     </div>
+                  ))}
                 </div>
-                <div className="mb-3 text-start">
-                    <label htmlFor="surveyDescription" className="form-label">Survey Description</label>
-                    <textarea data-type="text" id="surveyDesciptionInput" name="description" className="form-control" rows={3} onBlur={handleBlur}></textarea>
-                </div> 
-                <div id="recorders" className="mb-3 text-start">
-                    <label htmlFor="numRecordersInput" className="form-label">Number of Recorders *</label>
-                    <input type="number" id="numRecordersInput" name="numRecorders" className="form-control" value={surveyData.numRecorders} onChange={handleChange} onBlur={handleBlur} required={true}></input>
-                    <div id="recorderNameInput" className="mb-3 text-start">
-                        <label htmlFor="recorderNameInput" className="form-label">Recorder Names</label>
-                        {recorderNameInputs}
+              </FieldWrap>
+            </>
+          )}
+          {step === 1 && surveyData.type !== 'pollard' && (
+            <div style={{ background: T.card, border: `1px solid ${T.line}`, borderRadius: T.r.lg, padding: 32, textAlign: 'center' }}>
+              <LeafIcon />
+              <div style={{ fontFamily: T.fontDisplay, fontSize: 18, fontWeight: 600, color: T.ink, marginTop: 12 }}>No route needed</div>
+              <div style={{ fontFamily: T.font, fontSize: 14, color: T.ink2, marginTop: 6 }}>
+                {surveyData.type === 'meandering'
+                  ? 'Meandering surveys are walked freely, with one combined tally.'
+                  : 'Incidental surveys are quick — just record what you see.'}
+              </div>
+            </div>
+          )}
+
+          {/* Step 2: Team */}
+          {step === 2 && surveyData.type !== 'incidental' && (
+            <>
+              <FieldWrap label="Number of recorders">
+                <Stepper
+                  value={surveyData.numRecorders || DEFAULT_NUM_RECORDERS}
+                  onChange={v => setSurveyData(prev => ({ ...prev, numRecorders: v, recorderNames: prev.recorderNames.slice(0, v) }))}
+                  min={MIN_RECORDERS} max={MAX_RECORDERS}
+                />
+              </FieldWrap>
+              <FieldWrap label="Recorder names">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {Array.from({ length: surveyData.numRecorders || DEFAULT_NUM_RECORDERS }).map((_, i) => (
+                    <TextInput
+                      key={i}
+                      value={surveyData.recorderNames[i] || ''}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateRecorderName(i, e.target.value)}
+                      placeholder={`Recorder ${i + 1}`}
+                      leadingIcon={
+                        <svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+                          <circle cx="12" cy="8" r="4" stroke="currentColor" strokeWidth="1.8" />
+                          <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                        </svg>
+                      }
+                    />
+                  ))}
+                </div>
+              </FieldWrap>
+            </>
+          )}
+          {step === 2 && surveyData.type === 'incidental' && (
+            <div style={{ background: T.card, border: `1px solid ${T.line}`, borderRadius: T.r.lg, padding: 32, textAlign: 'center' }}>
+              <div style={{ fontFamily: T.fontDisplay, fontSize: 18, fontWeight: 600, color: T.ink }}>Solo survey</div>
+              <div style={{ fontFamily: T.font, fontSize: 14, color: T.ink2, marginTop: 6 }}>Incidental sightings are recorded by you alone.</div>
+            </div>
+          )}
+
+          {/* Step 3: Conditions */}
+          {step === 3 && (
+            <>
+              <FieldWrap label="Location">
+                <SelectInput
+                  value={surveyData.location}
+                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => u('location', e.target.value)}
+                  leadingIcon={<PinIcon />}
+                >
+                  <option value="" disabled>Select a state</option>
+                  {US_STATES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+                </SelectInput>
+              </FieldWrap>
+
+              {surveyData.type !== 'incidental' && (
+                <>
+                  <FieldWrap label="Wind speed">
+                    <div style={{ display: 'flex', gap: 10 }}>
+                      <div style={{ flex: 1 }}>
+                        <TextInput
+                          value={surveyData.windSpeed || ''}
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => u('windSpeed', Number(e.target.value))}
+                          type="number"
+                          leadingIcon={<WindIcon />}
+                          placeholder="0"
+                        />
+                      </div>
+                      <Segmented
+                        value={surveyUnits.windSpeedUnit}
+                        onChange={v => changeSurveyUnits('windSpeedUnit', v)}
+                        options={[{ value: 'kph', label: 'kph' }, { value: 'mph', label: 'mph' }]}
+                      />
                     </div>
-                </div>
-                <div id="location" className="mb-3 text-start">
-                    <label htmlFor="locationInput" className="form-label">Location *</label>
-                    <select id="locationInput" className="form-select" name="location" value={surveyData.location} onChange={handleChange} required={true}>
-                        <option value="" selected disabled>Select a location</option>
-                            <option value="AL">Alabama</option>
-                            <option value="AK">Alaska</option>
-                            <option value="AZ">Arizona</option>
-                            <option value="AR">Arkansas</option>
-                            <option value="CA">California</option>
-                            <option value="CO">Colorado</option>
-                            <option value="CT">Connecticut</option>
-                            <option value="DE">Delaware</option>
-                            {/* <option value="DC">District Of Columbia</option>  */}
-                            <option value="FL">Florida</option>
-                            <option value="GA">Georgia</option>
-                            <option value="HI">Hawaii</option>
-                            <option value="ID">Idaho</option>
-                            <option value="IL">Illinois</option>
-                            <option value="IN">Indiana</option>
-                            <option value="IA">Iowa</option>
-                            <option value="KS">Kansas</option>
-                            <option value="KY">Kentucky</option>
-                            <option value="LA">Louisiana</option>
-                            <option value="ME">Maine</option>
-                            <option value="MD">Maryland</option>
-                            <option value="MA">Massachusetts</option>
-                            <option value="MI">Michigan</option>
-                            <option value="MN">Minnesota</option>
-                            <option value="MS">Mississippi</option>
-                            <option value="MO">Missouri</option>
-                            <option value="MT">Montana</option>
-                            <option value="NE">Nebraska</option>
-                            <option value="NV">Nevada</option>
-                            <option value="NH">New Hampshire</option>
-                            <option value="NJ">New Jersey</option>
-                            <option value="NM">New Mexico</option>
-                            <option value="NY">New York</option>
-                            <option value="NC">North Carolina</option>
-                            <option value="ND">North Dakota</option>
-                            <option value="OH">Ohio</option>
-                            <option value="OK">Oklahoma</option>
-                            <option value="OR">Oregon</option>
-                            <option value="PA">Pennsylvania</option>
-                            <option value="RI">Rhode Island</option>
-                            <option value="SC">South Carolina</option>
-                            <option value="SD">South Dakota</option>
-                            <option value="TN">Tennessee</option>
-                            <option value="TX">Texas</option>
-                            <option value="UT">Utah</option>
-                            <option value="VT">Vermont</option>
-                            <option value="VA">Virginia</option>
-                            <option value="WA">Washington</option>
-                            <option value="WV">West Virginia</option>
-                            <option value="WI">Wisconsin</option>
-                            <option value="WY">Wyoming</option>
-                    </select>
-                    <div className="invalid-feedback">Please select a location.</div>
-                </div>
-                <div id="windSpeed" className="mb-3 text-start">
-                    <label htmlFor="windSpeedInput" className="form-label">Wind Speed *</label>
-                    <div className="input-group">
-                        <input type="number" id="windSpeedInput" name="windSpeed" className="form-control" min={0} defaultValue={surveyData.windSpeed} onChange={handleChange} onBlur={handleBlur} required={true}></input>
-                        <select className="btn btn-outline-secondary dropdown-toggle" name="windSpeedUnit" onChange={changeSurveyUnits} value={surveyUnits.windSpeedUnit}>
-                            <option className="dropdown-item" value="kph">kph</option>
-                            <option className="dropdown-item" value="mph">mph</option>
-                        </select>
+                  </FieldWrap>
+
+                  <FieldWrap label={`Cloud cover · ${surveyData.cloudCoverage}%`}>
+                    <div style={{ background: T.card, border: `1px solid ${T.line}`, borderRadius: T.r.md, padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 12 }}>
+                      <span style={{ color: T.ink3 }}><CloudIcon /></span>
+                      <input
+                        type="range" min="0" max="100" step="10"
+                        value={surveyData.cloudCoverage}
+                        onChange={(e) => u('cloudCoverage', Number(e.target.value))}
+                        style={{ flex: 1, height: 28 }}
+                      />
+                      <span style={{ fontFamily: T.fontMono, fontSize: 14, color: T.ink2, minWidth: 38, textAlign: 'right' }}>{surveyData.cloudCoverage}%</span>
                     </div>
-                </div>
-                <div id="cloudCoverage" className="mb-3 text-start">
-                    <label htmlFor="cloudCoverageInput" className="form-label">Cloud Coverage (%) *</label>
-                    <input type="number" id="cloudCoverageInput" name="cloudCoverage" className="form-control" min={0} max={100} step={10} defaultValue={surveyData.cloudCoverage} onChange={handleChange} onBlur={handleBlur} required={true}></input>
-                </div>
-                <div id="temperature" className="mb-3 text-start">
-                    <label htmlFor="temperatureInput" className="form-label">Temperature *</label>
-                    <div className="input-group">
-                        <input type="number" id="temperatureInput" name="temperature" className="form-control" defaultValue={surveyData.temperature} onChange={handleChange} onBlur={handleBlur} required={true}></input>
-                        <select className="btn btn-outline-secondary dropdown-toggle" name="temperatureUnit" onChange={changeSurveyUnits} value={surveyUnits.temperatureUnit}>
-                            <option className="dropdown-item" value="celsius">°C</option>
-                            <option className="dropdown-item" value="fahrenheit">°F</option>
-                        </select>
+                  </FieldWrap>
+
+                  <FieldWrap label="Temperature">
+                    <div style={{ display: 'flex', gap: 10 }}>
+                      <div style={{ flex: 1 }}>
+                        <TextInput
+                          value={surveyData.temperature || ''}
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => u('temperature', Number(e.target.value))}
+                          type="number"
+                          leadingIcon={<ThermoIcon />}
+                          placeholder="0"
+                        />
+                      </div>
+                      <Segmented
+                        value={surveyUnits.temperatureUnit}
+                        onChange={v => changeSurveyUnits('temperatureUnit', v)}
+                        options={[{ value: 'celsius', label: '°C' }, { value: 'fahrenheit', label: '°F' }]}
+                      />
                     </div>
-                </div>                    
-                <button className="btn btn-primary" type="submit">Start survey</button>
-            </form>
-    );
-}
+                  </FieldWrap>
+                </>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Sticky CTA */}
+        <div className="lep-sticky-footer">
+          <button
+            type="button"
+            onClick={advance}
+            disabled={!canContinue()}
+            style={{
+              width: '100%', height: 56, border: 'none',
+              background: canContinue() ? T.forest : T.bgDeep,
+              color: canContinue() ? '#fff' : T.ink3,
+              borderRadius: T.r.md, fontFamily: T.font, fontSize: 17, fontWeight: 600,
+              letterSpacing: '-0.01em', cursor: canContinue() ? 'pointer' : 'default',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+              boxShadow: canContinue() ? '0 1px 0 rgba(0,0,0,0.04), 0 4px 14px rgba(45,80,22,0.18)' : 'none',
+            }}
+          >
+            <span>{step < steps.length - 1 ? 'Continue' : 'Start survey'}</span>
+            {canContinue() && <ArrowRight />}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export default SurveyForm;

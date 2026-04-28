@@ -34,6 +34,7 @@ public class SurveyService {
     @Autowired
     private UserService userService;
 
+    @Transactional
     public Survey createSurvey(Long userId, CreateSurveyRequest request) {
         User user = userService.getUserById(userId);
 
@@ -52,8 +53,36 @@ public class SurveyService {
         survey.setTemperature(request.getTemperature());
         survey.setLatitude(request.getLatitude());
         survey.setLongitude(request.getLongitude());
+        survey.setStartTime(request.getStartTime());
+        survey.setEndTime(request.getEndTime());
+        survey.setSecondsElapsed(request.getSecondsElapsed());
 
-        return surveyRepository.save(survey);
+        Survey saved = surveyRepository.save(survey);
+
+        if (request.getButterflySightings() != null) {
+            for (ButterflySighting sighting : request.getButterflySightings()) {
+                Butterfly butterfly = butterflyRepository.findById(sighting.getSpeciesId())
+                        .orElseThrow(() -> new RuntimeException("Butterfly not found with id: " + sighting.getSpeciesId()));
+
+                SurveyDetailId detailId = new SurveyDetailId(saved.getId(), sighting.getSpeciesId());
+                SurveyDetail detail = new SurveyDetail();
+                detail.setId(detailId);
+                detail.setSurvey(saved);
+                detail.setButterfly(butterfly);
+                detail.setTotal(sighting.getTotal());
+
+                if (sighting.getSectionSightings() != null) {
+                    ArrayList<String> sectionCounts = sighting.getSectionSightings().stream()
+                            .map(String::valueOf)
+                            .collect(Collectors.toCollection(ArrayList::new));
+                    detail.setSectionCounts(sectionCounts);
+                }
+
+                surveyDetailRepository.save(detail);
+            }
+        }
+
+        return saved;
     }
 
     public Survey getSurveyById(Long id) {
@@ -98,7 +127,7 @@ public class SurveyService {
                 detail.setId(detailId);
                 detail.setSurvey(survey);
                 detail.setButterfly(butterfly);
-                detail.setCount(sighting.getTotal());
+                detail.setTotal(sighting.getTotal());
 
                 if (sighting.getSectionSightings() != null) {
                     ArrayList<String> sectionCounts = sighting.getSectionSightings().stream()
