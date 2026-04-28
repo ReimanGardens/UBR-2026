@@ -7,7 +7,7 @@ import React, { JSX, useEffect, useState } from "react";
 import Butterfly from "../Classes/Butterfly.tsx"
 import SurveyData from "../Classes/Interfaces/SurveyData.tsx";
 import { useLocation, useNavigate } from "react-router-dom";
-import { getCurrentWeather } from "../utils/weather.tsx";
+import { getCurrentWeather } from "../Utils/weather.tsx";
 
 const NUM_SECTIONS = 5;
 
@@ -430,22 +430,9 @@ const SurveyRecording = () => {
         navigator.geolocation.getCurrentPosition(async (pos) => {
         const { latitude, longitude } = pos.coords;
 
-        const weatherEnd = await getCurrentWeather(latitude, longitude);
+        // const weatherEnd = await getCurrentWeather(latitude, longitude);
 
         let survey = JSON.parse(localStorage.getItem("survey") as string);
-
-        const fullSurvey = {
-        ...survey,
-        weatherEnd,
-        startTime: startTime,
-        endTime: startTime + secondsElapsed,
-        secondsElapsed: secondsElapsed,
-        butterflySightings: Array.from(butterflySightings.values()),
-        locations: locationsTracked
-        };
-
-
-        console.log("FINAL SURVEY", fullSurvey);
 
         
         alert(JSON.stringify(
@@ -465,7 +452,11 @@ const SurveyRecording = () => {
                 endTime: startTime + secondsElapsed, 
                 secondsElapsed: secondsElapsed, 
                 butterflySightings: Array.from(butterflySightings.values()), 
-                locations: locationsTracked
+                locations: locationsTracked,
+                latitude: pos.coords.latitude,
+                longitude: pos.coords.longitude,
+                // weather: weatherStart,
+                // weather: weatherEnd
             }
         ))
 
@@ -486,33 +477,48 @@ const SurveyRecording = () => {
                 endTime: startTime + secondsElapsed, 
                 secondsElapsed: secondsElapsed, 
                 butterflySightings: Array.from(butterflySightings.values()), 
-                locations: locationsTracked
-            })
-
-        fetch(`api/surveys?userId=${userId}`, {
-                method: "POST",
-                headers: { 
-                    "Accept": "application/json",
-                    "Content-Type": "application/json" 
-                },
-                body: body
-            })
-            .then(response => {
-                if (response.status !== 201){
-                    return response.json()
-                    .then(errData =>{
-                        throw new Error(`POST response was not ok :\n Status:${response.status}. \n Error: ${errData.error}`);
-                    })
-                }
-                return response.json();
-            })
-            .then(data => {
-                navigate("/");
-            })
-            .catch(error => {
-                console.error('Error submitting survey:', error);
-                alert('Error submitting survey:'+error.message); // Display alert if there's an error
+                locations: locationsTracked,
+                latitude: pos.coords.latitude,
+                longitude: pos.coords.longitude,
+                // weather: weatherEnd,
+                // weather: weatherStart
             });
+
+        const createRes = await fetch(`api/surveys?userId=${userId}`, {
+            method: "POST",
+            headers: { "Accept": "application/json", "Content-Type": "application/json" },
+            body: body
+        });
+
+        if (createRes.status !== 201) {
+            const err = await createRes.json();
+            alert("Error creating survey: " + err.error);
+            return;
+        }
+
+        const createdSurvey = await createRes.json();
+        const surveyId = createdSurvey.id; 
+
+        const submitBody = {
+            startTime: startTime,
+            endTime: startTime + secondsElapsed,
+            secondsElapsed: secondsElapsed,
+            butterflySightings: Array.from(butterflySightings.values()),
+        };
+
+        const submitRes = await fetch(`api/surveys/${surveyId}/submitAll?userId=${userId}`, {
+            method: "POST",
+            headers: { "Accept": "application/json", "Content-Type": "application/json" },
+            body: JSON.stringify(submitBody)
+        });
+
+        if (!submitRes.ok) {
+            const err = await submitRes.json();
+            alert("Error submitting sightings: " + err.error);
+            return;
+        }
+
+        navigate("/");
     });
 }
 

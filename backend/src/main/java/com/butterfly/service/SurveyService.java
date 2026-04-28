@@ -93,7 +93,7 @@ public class SurveyService {
                 Butterfly butterfly = butterflyRepository.findById(sighting.getSpeciesId())
                         .orElseThrow(() -> new RuntimeException("Butterfly not found with id: " + sighting.getSpeciesId()));
 
-                SurveyDetailId detailId = new SurveyDetailId(surveyId.intValue(), sighting.getSpeciesId());
+                SurveyDetailId detailId = new SurveyDetailId(surveyId, sighting.getSpeciesId());
                 SurveyDetail detail = new SurveyDetail();
                 detail.setId(detailId);
                 detail.setSurvey(survey);
