@@ -289,7 +289,7 @@ const SurveyRecording = () => {
         }
         return response.json();
       })
-      .then(() => navigate("/"))
+      .then(() => navigate("/menu"))
       .catch(error => {
         console.error('Error submitting survey:', error);
         alert('Error submitting survey: ' + error.message);
