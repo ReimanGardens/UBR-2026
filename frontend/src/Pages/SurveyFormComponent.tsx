@@ -184,71 +184,46 @@ const SurveyForm = () => {
         }));
     }
 
-    const submitSurvey = (e: React.SubmitEvent<HTMLFormElement>) => {
-        (e.target as HTMLElement).focus();
-        e.preventDefault();
-        e.stopPropagation();
-        let form = document.getElementById("surveyForm") as HTMLFormElement;
-        if(!form.checkValidity()) {
-            form.classList.add('was-validated');
-            return;
-        } else {
-            // Convert to metric
-            if(surveyUnits.windSpeedUnit === "mph") {
-                surveyData.windSpeed *= 1.609;
-                // alert(surveyData.windSpeed);
-            } else {
-                surveyData.windSpeed *= 1.0;
-            }
+    const submitSurvey = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
 
-            if(surveyUnits.temperatureUnit === "fahrenheit") {
-                surveyData.temperature = Math.round(((surveyData.temperature - 32.0) / 1.8) * 1000) / 1000;
-                // alert(surveyData.temperature);
-            } else {
-                surveyData.temperature *= 1.0;
-            }
+    const form = document.getElementById("surveyForm") as HTMLFormElement;
 
-            navigator.geolocation.getCurrentPosition(async (pos) => {
-            const { latitude, longitude } = pos.coords;
-
-            const weatherStart = await getCurrentWeather(latitude, longitude);
-
-            const finalSurveyData ={
-                ...surveyData,
-                weatherStart
-            }
-
-            localStorage.setItem("survey", JSON.stringify(finalSurveyData));
-            navigate("/recording");
-        });
-
-            // fetch(`http://coms-4020-037.class.las.iastate.edu:8080/api/surveys?userId=${userId}`, {
-            //     method: "POST",
-            //     headers: { 
-            //         "Accept": "application/json",
-            //         "Content-Type": "application/json" 
-            //     },
-            //     body: JSON.stringify(surveyData)
-            // })
-            // .then(response => {
-            //     if (response.status !== 201){
-            //         return response.json()
-            //         .then(errData =>{
-            //             throw new Error(`POST response was not ok :\n Status:${response.status}. \n Error: ${errData.error}`);
-            //         })
-            //     }
-            //     return response.json();
-            // })
-            // .then(data => {
-            //     localStorage.setItem("survey", JSON.stringify(data));
-            //     navigate("/recording");
-            // })
-            // .catch(error => {
-            //     console.error('Error creating survey:', error);
-            //     alert('Error creating survey:'+error.message); // Display alert if there's an error
-            // });
-        }
+    if (!form.checkValidity()) {
+        form.classList.add("was-validated");
+        return;
     }
+
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+        const { latitude, longitude } = pos.coords;
+
+        const weatherStart = await getCurrentWeather(latitude, longitude);
+
+        // DO NOT mutate state directly
+        const windSpeed =
+            surveyUnits.windSpeedUnit === "mph"
+                ? surveyData.windSpeed * 1.609
+                : surveyData.windSpeed;
+
+        const temperature =
+            surveyUnits.temperatureUnit === "fahrenheit"
+                ? ((surveyData.temperature - 32) / 1.8)
+                : surveyData.temperature;
+
+        const finalSurveyData = {
+            ...surveyData,
+            latitude,
+            longitude,
+            windSpeed,
+            temperature,
+            weatherStart
+        };
+
+        localStorage.setItem("survey", JSON.stringify(finalSurveyData));
+
+        navigate("/recording");
+    });
+};
 
     useEffect(() => {
         let user = JSON.parse(localStorage.getItem("user") as string);

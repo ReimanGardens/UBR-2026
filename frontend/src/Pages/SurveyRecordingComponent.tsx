@@ -424,97 +424,64 @@ const SurveyRecording = () => {
         }
     }
 
-    const onSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-        e.preventDefault();(e.target as HTMLElement).focus();
-        e.stopPropagation();
-        navigator.geolocation.getCurrentPosition(async (pos) => {
+    const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    navigator.geolocation.getCurrentPosition(async (pos) => {
         const { latitude, longitude } = pos.coords;
 
         const weatherEnd = await getCurrentWeather(latitude, longitude);
 
-        let survey = JSON.parse(localStorage.getItem("survey") as string);
+        const survey = JSON.parse(localStorage.getItem("survey") as string);
+
+        if (!survey) {
+            alert("No survey found in localStorage");
+            return;
+        }
 
         const fullSurvey = {
-        ...survey,
-        weatherEnd,
-        startTime: startTime,
-        endTime: startTime + secondsElapsed,
-        secondsElapsed: secondsElapsed,
-        butterflySightings: Array.from(butterflySightings.values()),
-        locations: locationsTracked
+            ...survey,
+
+            // ensure backend ALWAYS gets real coordinates
+            latitude: survey.latitude ?? latitude,
+            longitude: survey.longitude ?? longitude,
+
+            weatherEnd,
+            startTime,
+            endTime: startTime + secondsElapsed,
+            secondsElapsed,
+
+            butterflySightings: Array.from(butterflySightings.values()),
+            locations: locationsTracked
         };
 
+        console.log("FINAL SURVEY SENT:", fullSurvey);
 
-        console.log("FINAL SURVEY", fullSurvey);
-
-        
-        alert(JSON.stringify(
-            {
-                name: survey?.name,
-                type: survey?.type,
-                numSections: survey?.numSections,
-                sections: survey?.sections,
-                description: survey?.description,
-                numRecorders: survey?.numRecorders,
-                recorderNames: survey?.recorderNames,
-                location: survey?.location,
-                windSpeed: survey?.windSpeed,
-                cloudCoverage: survey?.cloudCoverage,
-                temperature: survey?.temperature,
-                startTime: startTime, 
-                endTime: startTime + secondsElapsed, 
-                secondsElapsed: secondsElapsed, 
-                butterflySightings: Array.from(butterflySightings.values()), 
-                locations: locationsTracked
-            }
-        ))
-
-        let body = JSON.stringify(
-            {
-                name: survey?.name,
-                type: survey?.type,
-                numSections: survey?.numSections,
-                sections: survey?.sections,
-                description: survey?.description,
-                numRecorders: survey?.numRecorders,
-                recorderNames: survey?.recorderNames,
-                location: survey?.location,
-                windSpeed: survey?.windSpeed,
-                cloudCoverage: survey?.cloudCoverage,
-                temperature: survey?.temperature,
-                startTime: startTime, 
-                endTime: startTime + secondsElapsed, 
-                secondsElapsed: secondsElapsed, 
-                butterflySightings: Array.from(butterflySightings.values()), 
-                locations: locationsTracked
-            })
-
-        fetch(`api/surveys?userId=${userId}`, {
-                method: "POST",
-                headers: { 
-                    "Accept": "application/json",
-                    "Content-Type": "application/json" 
-                },
-                body: body
-            })
-            .then(response => {
-                if (response.status !== 201){
-                    return response.json()
-                    .then(errData =>{
-                        throw new Error(`POST response was not ok :\n Status:${response.status}. \n Error: ${errData.error}`);
-                    })
+        try {
+            const response = await fetch(
+                `api/surveys?userId=${userId}`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Accept": "application/json",
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(fullSurvey)
                 }
-                return response.json();
-            })
-            .then(data => {
-                navigate("/");
-            })
-            .catch(error => {
-                console.error('Error submitting survey:', error);
-                alert('Error submitting survey:'+error.message); // Display alert if there's an error
-            });
+            );
+
+            if (!response.ok) {
+                const err = await response.json();
+                throw new Error(err.error || "Survey submission failed");
+            }
+
+            navigate("/");
+        } catch (err: any) {
+            console.error(err);
+            alert("Error submitting survey: " + err.message);
+        }
     });
-}
+};
 
     useEffect(() => {
         let user = JSON.parse(localStorage.getItem("user") as string);
