@@ -8,5 +8,5 @@ import java.util.List;
 
 @Repository
 public interface SurveyDetailRepository extends JpaRepository<SurveyDetail, SurveyDetailId> {
-    List<SurveyDetail> findBySurveyId(Integer surveyId);
+    List<SurveyDetail> findBySurveyId(Long surveyId);
 }

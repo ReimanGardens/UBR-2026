@@ -23,12 +23,12 @@ public class SurveyDetailService {
     @Autowired
     private ButterflyRepository butterflyRepository;
 
-    public List<SurveyDetail> getDetailsBySurvey(Integer surveyId) {
+    public List<SurveyDetail> getDetailsBySurvey(Long surveyId) {
         return surveyDetailRepository.findBySurveyId(surveyId);
     }
 
-    public SurveyDetail addDetail(Integer surveyId, Long speciesId, Integer count, String notes) {
-        Survey survey = surveyRepository.findById((long) surveyId)
+    public SurveyDetail addDetail(Long surveyId, Long speciesId, Integer count, String notes) {
+        Survey survey = surveyRepository.findById(surveyId)
                 .orElseThrow(() -> new RuntimeException("Survey not found with id: " + surveyId));
         Butterfly butterfly = butterflyRepository.findById(speciesId)
                 .orElseThrow(() -> new RuntimeException("Butterfly not found with id: " + speciesId));
@@ -37,20 +37,20 @@ public class SurveyDetailService {
         detail.setId(new SurveyDetailId(surveyId, speciesId));
         detail.setSurvey(survey);
         detail.setButterfly(butterfly);
-        detail.setCount(count);
+        detail.setTotal(count);
         detail.setNotes(notes);
         return surveyDetailRepository.save(detail);
     }
 
-    public SurveyDetail updateDetail(Integer surveyId, Long speciesId, Integer count, String notes) {
+    public SurveyDetail updateDetail(Long surveyId, Long speciesId, Integer count, String notes) {
         SurveyDetail detail = surveyDetailRepository.findById(new SurveyDetailId(surveyId, speciesId))
                 .orElseThrow(() -> new RuntimeException("Survey detail not found"));
-        detail.setCount(count);
+        detail.setTotal(count);
         detail.setNotes(notes);
         return surveyDetailRepository.save(detail);
     }
 
-    public void deleteDetail(Integer surveyId, Long speciesId) {
+    public void deleteDetail(Long surveyId, Long speciesId) {
         SurveyDetailId id = new SurveyDetailId(surveyId, speciesId);
         if (!surveyDetailRepository.existsById(id)) {
             throw new RuntimeException("Survey detail not found");

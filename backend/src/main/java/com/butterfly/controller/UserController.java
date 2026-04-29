@@ -29,7 +29,8 @@ public class UserController {
                 user.getUsername(),
                 user.getFirstName(),
                 user.getLastName(),
-                "User registered successfully"
+                "User registered successfully",
+                user.isAdmin()
             );
 
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -50,7 +51,8 @@ public class UserController {
                 user.getUsername(),
                 user.getFirstName(),
                 user.getLastName(),
-                "Login successful"
+                "Login successful",
+                user.isAdmin()
             );
 
             return ResponseEntity.ok(response);

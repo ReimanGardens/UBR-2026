@@ -17,13 +17,13 @@ public class SurveyDetailController {
     private SurveyDetailService surveyDetailService;
 
     @GetMapping
-    public ResponseEntity<List<SurveyDetail>> getDetails(@PathVariable Integer surveyId) {
+    public ResponseEntity<List<SurveyDetail>> getDetails(@PathVariable Long surveyId) {
         return ResponseEntity.ok(surveyDetailService.getDetailsBySurvey(surveyId));
     }
 
     @PostMapping
     public ResponseEntity<SurveyDetail> addDetail(
-            @PathVariable Integer surveyId,
+            @PathVariable Long surveyId,
             @RequestParam Long speciesId,
             @RequestParam(defaultValue = "1") Integer count,
             @RequestParam(required = false) String notes) {
@@ -33,7 +33,7 @@ public class SurveyDetailController {
 
     @PutMapping("/{speciesId}")
     public ResponseEntity<SurveyDetail> updateDetail(
-            @PathVariable Integer surveyId,
+            @PathVariable Long surveyId,
             @PathVariable Long speciesId,
             @RequestParam Integer count,
             @RequestParam(required = false) String notes) {
@@ -42,7 +42,7 @@ public class SurveyDetailController {
 
     @DeleteMapping("/{speciesId}")
     public ResponseEntity<Void> deleteDetail(
-            @PathVariable Integer surveyId,
+            @PathVariable Long surveyId,
             @PathVariable Long speciesId) {
         surveyDetailService.deleteDetail(surveyId, speciesId);
         return ResponseEntity.noContent().build();
