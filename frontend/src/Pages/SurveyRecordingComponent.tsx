@@ -1,674 +1,529 @@
 import "../App.css";
+import React, { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { T } from "../tokens";
+import Butterfly from "../Classes/Butterfly.tsx";
 
-import "bootstrap/dist/css/bootstrap.min.css";
-import "bootstrap/dist/js/bootstrap.bundle.min";
-import React, { JSX, useEffect, useState } from "react";
-
-import Butterfly from "../Classes/Butterfly.tsx"
-import SurveyData from "../Classes/Interfaces/SurveyData.tsx";
-import { useLocation, useNavigate } from "react-router-dom";
-import { getCurrentWeather } from "../Utils/weather.tsx";
-
-const NUM_SECTIONS = 5;
-
-enum Filter {
-    SPECIES_COMMON = 0,
-    SPECIES_SCIENTIFIC = 1,
-    FAMILY_COMMON = 2,
-    FAMILY_SCIENTIFIC = 3,
-    FAVORITES_COMMON = 4,
-    FAVORITES_SCIENTIFIC = 5
-}
-
+// ─── Interfaces ────────────────────────────────────────────────────────
 class SurveyLocation {
-    public time: number;
-    public location: GeolocationPosition;
-
-    constructor (time: number, location: GeolocationPosition) {
-        this.time = time;
-        this.location = location;
-    }
+  public time: number;
+  public location: GeolocationPosition;
+  constructor(time: number, location: GeolocationPosition) {
+    this.time = time;
+    this.location = location;
+  }
 }
 
 interface ButterflySightings {
-    speciesId: number,
-    sectionSightings: Array<number>,
-    total: number
+  speciesId: number;
+  sectionSightings: Array<number>;
+  total: number;
 }
 
-interface SurveyDetails {
-    surveyId: number;
-    time: number;
-    sightings: Array<ButterflySightings>
-    locations: Array<SurveyLocation>
-}
+// ─── Icons ─────────────────────────────────────────────────────────────
+const ArrowLeft = () => (
+  <svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+    <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+const ArrowRight = () => (
+  <svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+    <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+const PlusIcon = () => (
+  <svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+    <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+  </svg>
+);
+const MinusIcon = () => (
+  <svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+    <path d="M5 12h14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+  </svg>
+);
+const SearchIcon = () => (
+  <svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+    <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" />
+    <path d="M20 20l-3.5-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
+const CloseIcon = () => (
+  <svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+    <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+  </svg>
+);
+const PauseIcon = () => (
+  <svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+    <rect x="7" y="5" width="3.5" height="14" rx="1" fill="currentColor" />
+    <rect x="13.5" y="5" width="3.5" height="14" rx="1" fill="currentColor" />
+  </svg>
+);
+const PlayIcon = () => (
+  <svg width={18} height={18} viewBox="0 0 24 24" fill="currentColor">
+    <path d="M7 5v14l12-7z" />
+  </svg>
+);
+const CheckIcon = () => (
+  <svg width={16} height={16} viewBox="0 0 24 24" fill="none">
+    <path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+const StarIcon = () => (
+  <svg width={14} height={14} viewBox="0 0 24 24" fill={T.honey}>
+    <path d="M12 2.5l2.9 6.5 7.1.7-5.4 4.8 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.7l7.1-.7L12 2.5z" stroke={T.honey} strokeWidth="1.6" strokeLinejoin="round" />
+  </svg>
+);
 
-class ButterflyFamily {
-    public commonName: string;
-    public scientificName: string;
-    public subfamilyList: Array<ButterflySubfamily>
+// ─── Floating timer pill ───────────────────────────────────────────────
+function FloatingTimer({ seconds, running, onToggle, total, onDone }: {
+  seconds: number; running: boolean; onToggle: () => void; total: number; onDone: () => void;
+}) {
+  const [collapsed, setCollapsed] = useState(false);
+  const fmt = (s: number) => {
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return h > 0
+      ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
+      : `${m}:${String(sec).padStart(2, '0')}`;
+  };
 
-    constructor(commonName: string, scientificname: string) {
-        this.commonName = commonName;
-        this.scientificName = scientificname;
-        this.subfamilyList = [];
-    }
-}
-
-class ButterflySubfamily {
-    public commonName: string;
-    public scientificName: string;
-    public speciesList: Array<Butterfly>
-
-    constructor(commonName: string, scientificname: string) {
-        this.commonName = commonName;
-        this.scientificName = scientificname;
-        this.speciesList = [];
-    }
-}
-
-const SurveyRecording = () => {
-    const [userId, setUserId] = useState();
-    const [surveyType, setSurveyType] = useState();
-    const [numSections, setNumSections] = useState(0);
-    
-    const navigate = useNavigate();
-
-    const [startTime, setStartTime] = useState<number>(0);
-
-    const [butterflies, setButterflies] = useState<Array<Butterfly>>([]);
-    const [butterflyFamilies, setButterflyFamilies] = useState<Array<ButterflyFamily>>([]);
-    
-    const [sectionOptions, setSectionOptions] = useState<Array<JSX.Element>>([]);
-    const [curSection, setCurrentSection] = useState(0);
-    const [filter, setFilter] = useState<Filter>(Filter.SPECIES_COMMON);
-    const [search, setSearch] = useState("");
-    const [stateLocation, setStateLocation] = useState("");
-    
-    const [butterflySightings, setButterflySightings] = useState<Map<number, ButterflySightings>>(new Map<number, ButterflySightings>());
-    const [locationsTracked, setLocationsTracked] = useState<Array<SurveyLocation>>([]);
-
-    const [butterflyInputs, setButterflyInputs] = useState<Array<JSX.Element>>([]);
-    const [secondsElapsed, setSecondsElapsed] = useState(0);
-    const [timerId, setTimerId] = useState(0);
-
-
-
-    const fetchButterflies = () => {
-        fetch(`api/butterflies`)
-            .then((response) => response.json())
-            .then((data) => {
-                let addedButterflies: Array<Butterfly> = []; 
-                let dataLen = data.length;
-                alert(data.length);
-                for(let i = 0; i < dataLen; i++) {
-                    addedButterflies.push(new Butterfly(data[i].id, data[i].commonName, data[i].scientificName, data[i].commonFamilyName, data[i].scientificFamilyName, data[i].commonSubfamilyName, data[i].scientificSubfamilyName, data[i].states));
-                }
-                setButterflies(addedButterflies);
-                mapButterfliesToFamilies();
-                addButterflySpeciesRecording();
-            })
-            .catch((error) => {
-                console.error("Error fetching butterflies:", error);
-                alert("Error fetching butterflies: " + error.message); // Display alert if there's an error
-            });
-    }
-
-    const mapButterfliesToFamilies = () => {
-        let butterfliesLen = butterflies.length;
-        let modifyFamilies = new Array<ButterflyFamily>
-
-        for(let i = 0; i < butterfliesLen; i++) {
-            let curButterfly = butterflies[i];
-            let curFamily = null;
-            for(let j = 0; j < modifyFamilies.length; j++) {
-                if(curButterfly.scientificFamilyName === modifyFamilies[j].scientificName) {
-                    curFamily = modifyFamilies[j];
-                    break;
-                }
-            }
-            if(!curFamily) {
-                curFamily = new ButterflyFamily(curButterfly.commonFamilyName, curButterfly.scientificFamilyName)
-                modifyFamilies.push(curFamily);
-            }
-            let curSubfamily = null;
-            for(let k = 0; k < curFamily.subfamilyList.length; k++) {
-                if(curButterfly.scientificSubfamilyName === curFamily.subfamilyList[k].scientificName) {
-                    curSubfamily = curFamily.subfamilyList[k];
-                    break;
-                }
-            }
-            if(!curSubfamily) {
-                curSubfamily = new ButterflySubfamily(curButterfly.commonSubfamilyName, curButterfly.scientificSubfamilyName);
-                curFamily.subfamilyList.push(curSubfamily);
-            }
-            curSubfamily.speciesList.push(curButterfly);
-        }
-        setButterflyFamilies(modifyFamilies);
-    }
-
-    const addButterflySpeciesRecording = () => {
-        const speciesInput = (species: Butterfly, family: string, subfamily: string) => {
-            let label;
-            let text;
-            if(species.scientificName == "Unknown") {
-                if(species.scientificSubfamilyName == "Unknown") {
-                    label = "Unknown" + species.scientificFamilyName.replace(/\s+/g, '-');
-                    text = species.scientificFamilyName;
-                } else {
-                    label = "Unknown" + species.scientificSubfamilyName.replace(/\s+/g, '-');
-                    text = species.scientificSubfamilyName;
-                }
-                
-            } else {
-                label = species.scientificName.replace(/\s+/g, '-');
-                text = species.scientificName;
-            }
-
-            if(stateLocation == "" || species.states.includes(stateLocation)) {
-                if(filter == Filter.FAMILY_COMMON || filter == Filter.FAMILY_SCIENTIFIC) {
-                    return(
-                        <div id={label + "InputGroup"} className={"collapse " + family + "-" + subfamily + "-species input-group species-input-group m-2 w-auto"}>
-                            <span id={label + "Span"} className={"w-25 input-group-text"}>{species.commonName}&nbsp;<i>{text}</i></span>
-                            <input id={label + "Input"} type="number" className="form-control" min={0} name={text} data-speciesid={species.id} defaultValue={getSightings(species.id)} onChange={change}></input>
-                        </div>
-                    );
-                } else {
-                    return(
-                        <div id={label + "InputGroup"} className={"input-group m-2 w-auto"}>
-                            <span id={label + "Span"} className={"w-25 input-group-text"}>{species.commonName}&nbsp;<i>{text}</i></span>
-                            <input id={label + "Input"} type="number" className="form-control" min={0} name={text} data-speciesid={species.id} defaultValue={getSightings(species.id)} onChange={change} ></input>
-                        </div>
-                    );
-                }
-            } else {
-                return(null);
-            }
-        }
-        
-        const subfamilyDropdown = (subfamily: ButterflySubfamily, family: string) => {
-            const speciesInputList: Array<JSX.Element> = [];
-
-            let controlList = "";
-            for(let species of subfamily.speciesList) {
-                let addSpeciesInput = speciesInput(species, family, subfamily.scientificName);
-                if(addSpeciesInput) { 
-                    speciesInputList.push(addSpeciesInput);
-                    controlList += species.scientificName.replace(/\s+/g, '-') + "InputGroup ";
-                }
-            }
-
-            if(speciesInputList.length > 0) {
-                let name = subfamily.scientificName.replace(/\s+/g, '-');
-                return(
-                    <div className={"collapse " + family + "-subfamily"}>
-                        <div id={name} className={"d-grid my-2"} aria-expanded="false">
-                            <button id={name + "-dropdown"} className={"subfamily-dropdown dropdown-toggle btn subfamily-dropdown rounded-4"} type="button" data-bs-toggle="collapse" data-bs-target={"." + family + "-" + name + "-species"} aria-controls={controlList}>{subfamily.commonName}&nbsp;<i>{subfamily.scientificName}</i></button>
-                            {speciesInputList}
-                        </div>
-                    </div>
-                );
-            } else {
-                return(null)
-            }
-        }
-
-        const familyDropdown = (family: ButterflyFamily) => {
-            const subfamilyDropdownList: Array<JSX.Element> = [];
-            let controlList = "";
-            for(let subfamily of family.subfamilyList) {
-                let addSubfamilyDropdown = subfamilyDropdown(subfamily, family.scientificName);
-                if(addSubfamilyDropdown) { 
-                    subfamilyDropdownList.push(addSubfamilyDropdown);
-                    controlList += subfamily.scientificName.replace(/\s+/g, '-') + "InputGroup "
-                }
-            }
-
-            if(subfamilyDropdownList.length > 0) {
-                let name = family.scientificName.replace(/\s+/g, '-');
-                return(
-                    <div id={name} className="d-grid mb-2">
-                        <button id={name + "-dropdown"} className={"family-dropdown dropdown-toggle btn family-dropdown rounded-4"} type="button" data-bs-toggle="collapse" data-bs-target={"." + name + "-subfamily"} aria-controls={controlList} aria-expanded="false">{family.commonName}&nbsp;<i>{family.scientificName}</i></button>
-                        {subfamilyDropdownList}
-                    </div>
-                );
-            } else {
-                return(null)
-            }
-        }
-
-        switch(filter) {
-            case (Filter.FAMILY_COMMON): {
-                let addedFamilies: Array<JSX.Element> = []
-                for (var family of butterflyFamilies) {
-                    if(search == "" || (family.commonName.toLowerCase()).startsWith(search.toLowerCase())) {
-                        let addFamily = familyDropdown(family);
-                        if(addFamily) {
-                            addedFamilies.push(addFamily);
-                        }
-                    }
-                }   
-                setButterflyInputs(addedFamilies);
-                break;
-            }
-            case (Filter.FAMILY_SCIENTIFIC): {
-                let addedFamilies: Array<JSX.Element> = []
-                for (var family of butterflyFamilies) {
-                    if(search == "" || (family.scientificName.toLowerCase()).startsWith(search.toLowerCase())) {
-                        let addFamily = familyDropdown(family);
-                        if(addFamily) {
-                            addedFamilies.push(addFamily);
-                        }
-                    }
-                }   
-                setButterflyInputs(addedFamilies);
-                break;
-            }   
-            case (Filter.SPECIES_COMMON): {
-                let addedSpecies: Array<JSX.Element> = []
-                for (let i = 0; i < butterflies.length; i++) {
-                    let curButterfly = butterflies[i];
-                    if(search == "" || ((curButterfly.commonName.toLowerCase()).startsWith(search.toLowerCase()))) {
-                        let addSpecies = speciesInput(curButterfly, curButterfly.scientificFamilyName, curButterfly.scientificSubfamilyName);
-                        if(addSpecies) {
-                            addedSpecies.push(addSpecies);
-                        }
-                    }
-                }
-                setButterflyInputs(addedSpecies);
-                break;
-            }
-            case (Filter.SPECIES_SCIENTIFIC): {
-                let addedSpecies: Array<JSX.Element> = []
-                for (let i = 0; i < butterflies.length; i++) {
-                    let curButterfly = butterflies[i];
-                    if(search == "" || ((curButterfly.scientificName.toLowerCase()).startsWith(search.toLowerCase()))) {
-                        let addSpecies = speciesInput(curButterfly, curButterfly.scientificFamilyName, curButterfly.scientificSubfamilyName);
-                        if(addSpecies) {
-                            addedSpecies.push(addSpecies);
-                        }
-                    }
-                }
-                setButterflyInputs(addedSpecies);
-                break;
-            }
-        }
-    }
-
-    const addSectionOptions = () => {
-        const newSectionOption = (index: number) => {
-            return(
-                <option className="dropdown-item" value={String(index)}>{String.fromCharCode(65 + Number(index))}</option>
-            )
-        }
-        if(surveyType == "pollard") {
-            let modifySectionOptions = new Array<JSX.Element>();
-            for(let i = 0; i < numSections; i++) {
-                modifySectionOptions.push(newSectionOption(i));
-            }
-            setSectionOptions(modifySectionOptions);
-            (document.getElementById("currentSection") as HTMLElement).style.display = "block";
-        } else{
-            (document.getElementById("currentSection") as HTMLElement).style.display = "none";
-        }
-    }
-
-    const changeSection = (e: React.FocusEvent<HTMLSelectElement>) => {
-        let {name, value} = e.target;
-        setCurrentSection(Number(value)); 
-    }
-
-    const changeSearch = (e: React.FocusEvent<HTMLInputElement>) => {
-        let {name, value} = e.target;
-        setSearch(value);
-    }
-
-    const changeFilter = (e: React.FocusEvent<HTMLSelectElement>) => {
-        let {name, value} = e.target;
-        switch(value) {
-            case "0":
-                setFilter(Filter.SPECIES_COMMON);
-                break;
-            case "1":
-                setFilter(Filter.SPECIES_SCIENTIFIC);
-                break;
-            case "2":
-                setFilter(Filter.FAMILY_COMMON);
-                break;
-            case "3":
-                setFilter(Filter.FAMILY_SCIENTIFIC);
-                break;
-            case "4":
-                setFilter(Filter.FAVORITES_COMMON);
-                break;
-            case "5":
-                setFilter(Filter.FAVORITES_SCIENTIFIC);
-                break;
-            default:
-                break;
-        } 
-    }
-
-    const changeStateLocation = (e: React.FocusEvent<HTMLSelectElement>) => {
-        setStateLocation(e.target.value);
-    }
-
-    const pushLocation = (location: GeolocationPosition) => {
-        setLocationsTracked(locationsTracked.concat(new SurveyLocation(secondsElapsed, location)));
-    };
-
-    const toggleTimer = () => {
-        if(timerId) {
-            clearTimeout(timerId);
-            setTimerId(0);
-        } else {
-            let interval = 1000;
-            let seconds = secondsElapsed;
-            let start = Date.now();
-            let tick = start;
-            let id = setInterval(update, interval)
-            setTimerId(id);
-            function update() {
-                var delta = Date.now() - tick;
-                tick = Date.now();
-                seconds += Math.floor(delta / 1000);
-                setSecondsElapsed(seconds);
-            }
-        }
-    }
-
-    const toggleClick = (e: React.MouseEvent) => {
-        toggleTimer();
-        let timerButton = (e.target as HTMLElement)
-        if(timerButton.classList.contains("pause")) {
-            timerButton.textContent = "Resume"
-            timerButton.classList = "btn btn-sm btn-outline-success mx-3 resume"
-        } else {
-            timerButton.textContent = "Pause"
-            timerButton.classList = "btn btn-sm btn-outline-warning mx-3 pause"
-        }
-    }
-
-    const change = (e: React.ChangeEvent<HTMLInputElement>) => {
-        let {name, value} = e.target;
-        let id = Number(e.target.dataset.speciesid);
-        if(butterflySightings.get(id) == null) {
-            butterflySightings.set(id, {speciesId: id, sectionSightings: new Array<number>(numSections).fill(0), total: 0})
-        }
-
-        if(surveyType == "pollard") {
-            let modifySightings = butterflySightings;
-            let modifySpeciesSightings = modifySightings.get(id) as ButterflySightings;
-            let prevNumSightings = modifySpeciesSightings.sectionSightings[curSection];
-            modifySpeciesSightings.sectionSightings[curSection] = Number(value);
-            modifySpeciesSightings.total += Number(value) - prevNumSightings;
-            modifySightings.set(id, modifySpeciesSightings)
-            setButterflySightings(modifySightings);
-        } else {
-            let modifySightings = butterflySightings;
-            let modifySpeciesSightings = modifySightings.get(id) as ButterflySightings;
-            modifySpeciesSightings.total = Number(value);
-            modifySightings.set(id, modifySpeciesSightings)
-            setButterflySightings(modifySightings);
-        }
-    }
-
-    const getSightings = (id: number) => {
-        let sightings = butterflySightings.get(id);
-        if(sightings) {
-            if(surveyType == "pollard") {
-                return sightings.sectionSightings[curSection];
-            } else {
-                return sightings.total;
-            }
-        }
-    }
-
-    const onSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-        e.preventDefault();(e.target as HTMLElement).focus();
-        e.stopPropagation();
-        navigator.geolocation.getCurrentPosition(async (pos) => {
-        const { latitude, longitude } = pos.coords;
-
-        // const weatherEnd = await getCurrentWeather(latitude, longitude);
-
-        let survey = JSON.parse(localStorage.getItem("survey") as string);
-
-        
-        alert(JSON.stringify(
-            {
-                name: survey?.name,
-                type: survey?.type,
-                numSections: survey?.numSections,
-                sections: survey?.sections,
-                description: survey?.description,
-                numRecorders: survey?.numRecorders,
-                recorderNames: survey?.recorderNames,
-                location: survey?.location,
-                windSpeed: survey?.windSpeed,
-                cloudCoverage: survey?.cloudCoverage,
-                temperature: survey?.temperature,
-                startTime: startTime, 
-                endTime: startTime + secondsElapsed, 
-                secondsElapsed: secondsElapsed, 
-                butterflySightings: Array.from(butterflySightings.values()), 
-                locations: locationsTracked,
-                latitude: pos.coords.latitude,
-                longitude: pos.coords.longitude,
-                // weather: weatherStart,
-                // weather: weatherEnd
-            }
-        ))
-
-        let body = JSON.stringify(
-            {
-                name: survey?.name,
-                type: survey?.type,
-                numSections: survey?.numSections,
-                sections: survey?.sections,
-                description: survey?.description,
-                numRecorders: survey?.numRecorders,
-                recorderNames: survey?.recorderNames,
-                location: survey?.location,
-                windSpeed: survey?.windSpeed,
-                cloudCoverage: survey?.cloudCoverage,
-                temperature: survey?.temperature,
-                startTime: startTime, 
-                endTime: startTime + secondsElapsed, 
-                secondsElapsed: secondsElapsed, 
-                butterflySightings: Array.from(butterflySightings.values()), 
-                locations: locationsTracked,
-                latitude: pos.coords.latitude,
-                longitude: pos.coords.longitude,
-                // weather: weatherEnd,
-                // weather: weatherStart
-            });
-
-        const createRes = await fetch(`api/surveys?userId=${userId}`, {
-            method: "POST",
-            headers: { "Accept": "application/json", "Content-Type": "application/json" },
-            body: body
-        });
-
-        if (createRes.status !== 201) {
-            const err = await createRes.json();
-            alert("Error creating survey: " + err.error);
-            return;
-        }
-
-        const createdSurvey = await createRes.json();
-        const surveyId = createdSurvey.id; 
-
-        const submitBody = {
-            startTime: startTime,
-            endTime: startTime + secondsElapsed,
-            secondsElapsed: secondsElapsed,
-            butterflySightings: Array.from(butterflySightings.values()),
-        };
-
-        const submitRes = await fetch(`api/surveys/${surveyId}/submitAll?userId=${userId}`, {
-            method: "POST",
-            headers: { "Accept": "application/json", "Content-Type": "application/json" },
-            body: JSON.stringify(submitBody)
-        });
-
-        if (!submitRes.ok) {
-            const err = await submitRes.json();
-            alert("Error submitting sightings: " + err.error);
-            return;
-        }
-
-        navigate("/");
-    });
-}
-
-    useEffect(() => {
-        let user = JSON.parse(localStorage.getItem("user") as string);
-        let survey = JSON.parse(localStorage.getItem("survey") as string);
-
-        if(user) {
-            setUserId(user?.userId);
-        } else {
-            navigate("/login");
-        }
-
-        if(survey) {
-            setSurveyType(survey?.type);
-            alert(survey?.type);
-            setStateLocation(survey?.location);
-            setNumSections(survey?.numSections);
-        } else {
-            navigate("/survey");
-        }
-
-        fetchButterflies();
-        setStartTime(Math.floor(Date.now() / 1000));
-        toggleTimer();
-        navigator.geolocation.getCurrentPosition(pushLocation);
-    }, [])
-
-    useEffect(() => {
-        addSectionOptions();
-    }, [numSections])
-
-    useEffect(() => {
-        if(butterflies.length > 0) {
-            mapButterfliesToFamilies();
-            addButterflySpeciesRecording(); 
-        }
-    }, [butterflies])
-
-    useEffect(() => {
-        setButterflyInputs([]);
-        setTimeout(addButterflySpeciesRecording);
-        
-    }, [search, filter, stateLocation, curSection])
-
-    useEffect (() => {
-        let locationInterval = 10;
-        if(secondsElapsed % locationInterval === 0) {
-            navigator.geolocation.getCurrentPosition(pushLocation);
-        }
-    }, [secondsElapsed])
-
-    useEffect(() => {
-        const unloadCallback = (e: BeforeUnloadEvent) => {
-            e.preventDefault();
-            e.returnValue = "";
-            return "";
-        };
-
-        window.addEventListener("beforeunload", unloadCallback);
-        return () => window.removeEventListener("beforeunload", unloadCallback);
-    }, []);
-
-        
+  if (collapsed) {
     return (
-        <div>
-            <nav id="surveyTimer" className="navbar bg-body-secondary top-bar">
-                <form className="container-fluid justify-content-start" onSubmit={onSubmit}>
-                    <button className="btn btn-sm btn-outline-warning mx-3 pause" type="button" onClick={toggleClick}>Pause</button>
-                    <p className="align-middle">{new Date(secondsElapsed * 1000).toISOString().slice(11, 19)}</p>
-                    <div id="currentSection">
-                        <select id="currentSectionDropdown" className="btn btn-outline-secondary dropdown-toggle mx-2" onChange={changeSection}>
-                            {sectionOptions}
-                        </select>
-                    </div>
-                    <div id="searchInputGroup" className="mx-2">
-                        <input type="text" className="mx-2" onChange={changeSearch}></input>
-                        <select className="btn btn-outline-secondary dropdown-toggle" name="filterSettings" onChange={changeFilter}>
-                            <option selected className="dropdown-item" value="0">filter by species (common)</option>
-                            <option className="dropdown-item" value="1">filter by species (scientific)</option>
-                            <option className="dropdown-item" value="2">filter by family (common)</option>
-                            <option className="dropdown-item" value="3">filter by family (scientific)</option>
-                            <option className="dropdown-item" value="4">filter by favorites (common)</option>
-                            <option className="dropdown-item" value="5">filter by favorites (scientific)</option>
-                        </select>
-                    </div>
-                    <select id="locationInput" className="btn btn-outline-secondary dropdown-toggle" value={stateLocation} onChange={changeStateLocation}>
-                            <option value="" selected>All states</option>
-                            <option value="AL">Alabama</option>
-                            <option value="AK">Alaska</option>
-                            <option value="AZ">Arizona</option>
-                            <option value="AR">Arkansas</option>
-                            <option value="CA">California</option>
-                            <option value="CO">Colorado</option>
-                            <option value="CT">Connecticut</option>
-                            <option value="DE">Delaware</option>
-                            {/* <option value="DC">District Of Columbia</option>  */}
-                            <option value="FL">Florida</option>
-                            <option value="GA">Georgia</option>
-                            <option value="HI">Hawaii</option>
-                            <option value="ID">Idaho</option>
-                            <option value="IL">Illinois</option>
-                            <option value="IN">Indiana</option>
-                            <option value="IA">Iowa</option>
-                            <option value="KS">Kansas</option>
-                            <option value="KY">Kentucky</option>
-                            <option value="LA">Louisiana</option>
-                            <option value="ME">Maine</option>
-                            <option value="MD">Maryland</option>
-                            <option value="MA">Massachusetts</option>
-                            <option value="MI">Michigan</option>
-                            <option value="MN">Minnesota</option>
-                            <option value="MS">Mississippi</option>
-                            <option value="MO">Missouri</option>
-                            <option value="MT">Montana</option>
-                            <option value="NE">Nebraska</option>
-                            <option value="NV">Nevada</option>
-                            <option value="NH">New Hampshire</option>
-                            <option value="NJ">New Jersey</option>
-                            <option value="NM">New Mexico</option>
-                            <option value="NY">New York</option>
-                            <option value="NC">North Carolina</option>
-                            <option value="ND">North Dakota</option>
-                            <option value="OH">Ohio</option>
-                            <option value="OK">Oklahoma</option>
-                            <option value="OR">Oregon</option>
-                            <option value="PA">Pennsylvania</option>
-                            <option value="RI">Rhode Island</option>
-                            <option value="SC">South Carolina</option>
-                            <option value="SD">South Dakota</option>
-                            <option value="TN">Tennessee</option>
-                            <option value="TX">Texas</option>
-                            <option value="UT">Utah</option>
-                            <option value="VT">Vermont</option>
-                            <option value="VA">Virginia</option>
-                            <option value="WA">Washington</option>
-                            <option value="WV">West Virginia</option>
-                            <option value="WI">Wisconsin</option>
-                            <option value="WY">Wyoming</option>
-                    </select>
-                    <button className="btn btn-primary ms-auto" type="submit">Submit</button>
-                </form>
-            </nav>
-            <form id="surveyRecording" className="form-group text-center m-3" noValidate>
-                <div id="butterflyList" className="mb-3 text-start">
-                    {butterflyInputs}
-                </div>
-            </form>
-        </div>   
+      <button onClick={() => setCollapsed(false)} style={{
+        position: 'absolute', right: 16, bottom: 16,
+        width: 52, height: 52, borderRadius: 9999, border: 'none',
+        background: T.ink, color: '#fff', cursor: 'pointer',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        boxShadow: T.shadowFloat,
+      }}>{running ? <PauseIcon /> : <PlayIcon />}</button>
     );
+  }
+
+  return (
+    <div style={{
+      position: 'absolute', left: 16, right: 16, bottom: 16,
+      background: T.ink, color: '#fff',
+      borderRadius: 9999, padding: '6px 6px 6px 18px',
+      display: 'flex', alignItems: 'center', gap: 12,
+      boxShadow: T.shadowFloat,
+    }}>
+      <div style={{
+        width: 8, height: 8, borderRadius: 9999,
+        background: running ? '#7BC074' : T.honey,
+        boxShadow: running ? '0 0 0 3px rgba(123,192,116,0.25)' : 'none',
+        flexShrink: 0,
+      }} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontFamily: T.fontMono, fontSize: 18, fontWeight: 600, letterSpacing: '0.02em', lineHeight: 1 }}>{fmt(seconds)}</div>
+        <div style={{ fontFamily: T.font, fontSize: 11, opacity: 0.7, marginTop: 2 }}>{total} total · {running ? 'running' : 'paused'}</div>
+      </div>
+      <button onClick={onToggle} style={{
+        width: 44, height: 44, borderRadius: 9999, border: 'none',
+        background: 'rgba(255,255,255,0.14)', color: '#fff', cursor: 'pointer',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+      }}>{running ? <PauseIcon /> : <PlayIcon />}</button>
+      <button onClick={() => setCollapsed(true)} style={{
+        width: 44, height: 44, borderRadius: 9999, border: 'none',
+        background: 'rgba(255,255,255,0.14)', color: '#fff', cursor: 'pointer',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+      }}><CloseIcon /></button>
+    </div>
+  );
+}
+
+// ─── Main component ────────────────────────────────────────────────────
+const SurveyRecording = () => {
+  const [userId, setUserId] = useState<any>();
+  const [surveyType, setSurveyType] = useState<string>('pollard');
+  const [numSections, setNumSections] = useState(5);
+  const [surveyName, setSurveyName] = useState('');
+  const [startTime, setStartTime] = useState(0);
+  const [butterflies, setButterflies] = useState<Array<Butterfly>>([]);
+  const [sightings, setSightings] = useState<Record<number, ButterflySightings>>({});
+  const [locationsTracked, setLocationsTracked] = useState<Array<SurveyLocation>>([]);
+  const [curSection, setCurrentSection] = useState(0);
+  const [search, setSearch] = useState('');
+  const [seenFilter, setSeenFilter] = useState(false);
+  const [stateLocation, setStateLocation] = useState('');
+  const [secondsElapsed, setSecondsElapsed] = useState(0);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const navigate = useNavigate();
+
+  // Timer
+  useEffect(() => {
+    if (!timerRunning) return;
+    const id = setInterval(() => setSecondsElapsed(s => s + 1), 1000);
+    return () => clearInterval(id);
+  }, [timerRunning]);
+
+  // Sightings helpers
+  const getCount = (id: number): number => {
+    const s = sightings[id];
+    if (!s) return 0;
+    return surveyType === 'pollard' ? (s.sectionSightings[curSection] || 0) : s.total;
+  };
+
+  const bump = (id: number, delta: number) => {
+    setSightings(prev => {
+      const existing = prev[id] || {
+        speciesId: id,
+        sectionSightings: new Array(numSections).fill(0),
+        total: 0,
+      };
+      if (surveyType === 'pollard') {
+        const sects = [...existing.sectionSightings];
+        while (sects.length < numSections) sects.push(0);
+        sects[curSection] = Math.max(0, (sects[curSection] || 0) + delta);
+        const total = sects.reduce((a, b) => a + b, 0);
+        return { ...prev, [id]: { ...existing, sectionSightings: sects, total } };
+      } else {
+        const total = Math.max(0, existing.total + delta);
+        return { ...prev, [id]: { ...existing, total } };
+      }
+    });
+  };
+
+  // Totals
+  const sectionTotal = Object.values(sightings).reduce((acc, s) => {
+    return acc + (surveyType === 'pollard' ? (s.sectionSightings[curSection] || 0) : 0);
+  }, 0);
+  const grandTotal = Object.values(sightings).reduce((acc, s) => acc + s.total, 0);
+
+  // Filtered list
+  const visibleList = useMemo(() => {
+    let xs = butterflies;
+    if (stateLocation) xs = xs.filter(b => !b.states || b.states.includes(stateLocation));
+    if (search) xs = xs.filter(b =>
+      b.commonName.toLowerCase().includes(search.toLowerCase()) ||
+      b.scientificName.toLowerCase().includes(search.toLowerCase())
+    );
+    if (seenFilter) xs = xs.filter(b => getCount(b.id) > 0);
+    return xs;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [butterflies, search, seenFilter, sightings, curSection, stateLocation]);
+
+  // Quick picks: first 4 butterflies
+  const quickPicks = butterflies.slice(0, 4);
+
+  const fetchButterflies = () => {
+    fetch('api/butterflies')
+      .then(r => r.json())
+      .then((data: any[]) => {
+        const list: Butterfly[] = data.map(d =>
+          new Butterfly(d.id, d.commonName, d.scientificName, d.commonFamilyName, d.scientificFamilyName, d.commonSubfamilyName, d.scientificSubfamilyName, d.states)
+        );
+        setButterflies(list);
+      })
+      .catch(err => {
+        console.error("Error fetching butterflies:", err);
+        alert("Error fetching butterflies: " + err.message);
+      });
+  };
+
+  const pushLocation = (location: GeolocationPosition) => {
+    setLocationsTracked(prev => [...prev, new SurveyLocation(secondsElapsed, location)]);
+  };
+
+  // Geolocation every 10s
+  useEffect(() => {
+    if (secondsElapsed > 0 && secondsElapsed % 10 === 0) {
+      navigator.geolocation.getCurrentPosition(pushLocation);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [secondsElapsed]);
+
+  // Unload warning
+  useEffect(() => {
+    const cb = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; return ""; };
+    window.addEventListener("beforeunload", cb);
+    return () => window.removeEventListener("beforeunload", cb);
+  }, []);
+
+  // Init
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem("user") as string);
+    const survey = JSON.parse(localStorage.getItem("survey") as string);
+    if (user?.userId) { setUserId(user.userId); } else { navigate("/"); return; }
+    if (survey?.type) {
+      setSurveyType(survey.type);
+      setStateLocation(survey.location || '');
+      setNumSections(survey.numSections || 5);
+      setSurveyName(survey.name || '');
+    } else { navigate("/survey"); return; }
+    setStartTime(Math.floor(Date.now() / 1000));
+    setTimerRunning(true);
+    fetchButterflies();
+    navigator.geolocation.getCurrentPosition(pos => {
+      setLocationsTracked([new SurveyLocation(0, pos)]);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const onSubmit = () => {
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+    const { latitude, longitude } = pos.coords;
+    const survey = JSON.parse(localStorage.getItem("survey") as string);
+    const body = JSON.stringify({
+      name: survey?.name, type: survey?.type, numSections: survey?.numSections,
+      sections: survey?.sections, description: survey?.description,
+      numRecorders: survey?.numRecorders, recorderNames: survey?.recorderNames,
+      location: survey?.location, windSpeed: survey?.windSpeed,
+      cloudCoverage: survey?.cloudCoverage, temperature: survey?.temperature,
+      startTime: startTime, endTime: startTime + secondsElapsed,
+      secondsElapsed: secondsElapsed,
+      butterflySightings: Object.values(sightings),
+      locations: locationsTracked,
+      latitude: latitude,
+      longitude: longitude,
+    });
+
+    fetch(`api/surveys?userId=${userId}`, {
+      method: "POST",
+      headers: { "Accept": "application/json", "Content-Type": "application/json" },
+      body,
+    })
+      .then(response => {
+        if (response.status !== 201) {
+          return response.json().then(errData => {
+            throw new Error(`POST response was not ok: ${response.status}. Error: ${errData.error}`);
+          });
+        }
+        return response.json();
+      })
+      .then(() => navigate("/"))
+      .catch(error => {
+        console.error('Error submitting survey:', error);
+        alert('Error submitting survey: ' + error.message);
+      });
+    });
+  };
+
+  const sectionLabels = Array.from({ length: numSections }, (_, i) => String.fromCharCode(65 + i));
+  const hasSightingsInSection = (i: number) =>
+    Object.values(sightings).some(s => (s.sectionSightings[i] || 0) > 0);
+
+  return (
+    <div className="lep-recording">
+      <div className="lep-recording-inner">
+
+        {/* ── Top: header + section stepper ── */}
+        <div style={{ padding: '54px 16px 0', background: T.bg, flexShrink: 0 }}>
+          {/* Header row */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+            <button onClick={() => navigate('/survey')} style={{
+              width: 40, height: 40, border: 'none', background: 'transparent',
+              borderRadius: T.r.pill, display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: T.ink, cursor: 'pointer',
+            }}><ArrowLeft /></button>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontFamily: T.font, fontSize: 11, fontWeight: 600, color: T.ink2, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                {surveyType} · {surveyName || 'Survey'}
+              </div>
+              <div style={{ fontFamily: T.fontDisplay, fontSize: 17, fontWeight: 600, color: T.ink, letterSpacing: '-0.01em' }}>Recording sightings</div>
+            </div>
+            <button onClick={onSubmit} style={{
+              height: 36, padding: '0 14px', borderRadius: 9999, border: 'none',
+              background: T.forest, color: '#fff', fontFamily: T.font, fontSize: 13, fontWeight: 600, cursor: 'pointer',
+            }}>Finish</button>
+          </div>
+
+          {/* Section stepper (Pollard only) */}
+          {surveyType === 'pollard' && (
+            <div style={{
+              background: T.card, border: `1px solid ${T.line}`, borderRadius: T.r.lg,
+              padding: 8, display: 'flex', alignItems: 'center', gap: 6,
+              boxShadow: T.shadowCard, marginBottom: 0,
+            }}>
+              <button onClick={() => setCurrentSection(Math.max(0, curSection - 1))} disabled={curSection === 0} style={{
+                width: 52, height: 56, border: 'none', background: 'transparent',
+                color: curSection === 0 ? T.ink3 : T.ink, cursor: curSection === 0 ? 'default' : 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: T.r.md,
+              }}><ArrowLeft /></button>
+              <div style={{ flex: 1, textAlign: 'center' }}>
+                <div style={{ fontFamily: T.font, fontSize: 11, fontWeight: 600, color: T.ink2, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Section</div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, justifyContent: 'center' }}>
+                  <span style={{ fontFamily: T.fontDisplay, fontSize: 32, fontWeight: 700, color: T.forest, letterSpacing: '-0.03em', lineHeight: 1 }}>{sectionLabels[curSection]}</span>
+                  <span style={{ fontFamily: T.font, fontSize: 13, color: T.ink2 }}>· {sectionTotal} {sectionTotal === 1 ? 'sighting' : 'sightings'}</span>
+                </div>
+                <div style={{ display: 'flex', gap: 5, justifyContent: 'center', marginTop: 6 }}>
+                  {sectionLabels.map((_, i) => (
+                    <div key={i} style={{
+                      width: i === curSection ? 18 : 6, height: 6, borderRadius: 9999,
+                      background: i === curSection ? T.forest : (hasSightingsInSection(i) ? T.ink3 : T.bgDeep),
+                      transition: 'all 0.2s',
+                    }} />
+                  ))}
+                </div>
+              </div>
+              <button onClick={() => setCurrentSection(Math.min(numSections - 1, curSection + 1))} disabled={curSection === numSections - 1} style={{
+                width: 52, height: 56, border: 'none', background: 'transparent',
+                color: curSection === numSections - 1 ? T.ink3 : T.ink, cursor: curSection === numSections - 1 ? 'default' : 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: T.r.md,
+              }}><ArrowRight /></button>
+            </div>
+          )}
+        </div>
+
+        {/* ── Quick picks ── */}
+        {quickPicks.length > 0 && (
+          <div style={{ padding: '16px 0 8px', flexShrink: 0, background: T.bg }}>
+            <div style={{ padding: '0 16px 8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <StarIcon />
+                <span style={{ fontFamily: T.font, fontSize: 12, fontWeight: 600, color: T.ink2, letterSpacing: '0.06em', textTransform: 'uppercase' }}>Quick picks</span>
+              </div>
+              <span style={{ fontFamily: T.font, fontSize: 11, color: T.ink3 }}>tap to add</span>
+            </div>
+            <div style={{ display: 'flex', gap: 10, padding: '0 16px', overflowX: 'auto', paddingBottom: 4 }}>
+              {quickPicks.map(b => {
+                const n = getCount(b.id);
+                return (
+                  <button key={b.id} onClick={() => bump(b.id, 1)} style={{
+                    flexShrink: 0, width: 120, padding: 10, borderRadius: T.r.md,
+                    background: n > 0 ? T.forestSoft : T.card,
+                    border: `1.5px solid ${n > 0 ? T.forest : T.line}`,
+                    cursor: 'pointer', textAlign: 'left',
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <div style={{ width: 28, height: 28, borderRadius: 8, background: T.forest, opacity: 0.7 }} />
+                      {n > 0 && (
+                        <div style={{
+                          marginLeft: 'auto', minWidth: 28, height: 22, padding: '0 8px',
+                          borderRadius: 9999, background: T.forest, color: '#fff',
+                          fontFamily: T.fontDisplay, fontSize: 13, fontWeight: 700,
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        }}>{n}</div>
+                      )}
+                    </div>
+                    <div style={{
+                      fontFamily: T.font, fontSize: 13, fontWeight: 600, color: T.ink, marginTop: 8, lineHeight: 1.2,
+                      display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+                    } as any}>{b.commonName}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ── Search & filter ── */}
+        <div style={{ padding: '8px 16px', display: 'flex', gap: 8, background: T.bg, flexShrink: 0 }}>
+          <div style={{ flex: 1, position: 'relative' }}>
+            <div style={{
+              display: 'flex', alignItems: 'center',
+              background: T.card, borderRadius: T.r.md, border: `1px solid ${T.line}`,
+              height: 48, paddingLeft: 14,
+            }}>
+              <span style={{ color: T.ink3, display: 'flex', flexShrink: 0 }}><SearchIcon /></span>
+              <input
+                type="text"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Search species or family…"
+                style={{
+                  flex: 1, height: '100%', border: 'none', outline: 'none', background: 'transparent',
+                  fontFamily: T.font, fontSize: 16, color: T.ink, padding: '0 10px',
+                  letterSpacing: '-0.01em', minWidth: 0,
+                }}
+              />
+              {search && (
+                <button onClick={() => setSearch('')} style={{
+                  width: 36, height: 48, border: 'none', background: 'transparent', color: T.ink3, cursor: 'pointer',
+                }}><CloseIcon /></button>
+              )}
+            </div>
+          </div>
+          <button onClick={() => setSeenFilter(f => !f)} style={{
+            height: 48, padding: '0 14px', borderRadius: T.r.md,
+            background: seenFilter ? T.ink : T.card,
+            color: seenFilter ? '#fff' : T.ink,
+            border: `1px solid ${seenFilter ? T.ink : T.line}`,
+            fontFamily: T.font, fontSize: 13, fontWeight: 600, cursor: 'pointer',
+            display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0,
+          }}>
+            <CheckIcon /> Seen
+          </button>
+        </div>
+
+        {/* ── Species list ── */}
+        <div style={{ flex: 1, overflowY: 'auto', padding: '4px 16px 96px', background: T.bg }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {visibleList.map(b => {
+              const n = getCount(b.id);
+              const active = n > 0;
+              return (
+                <div key={b.id} style={{
+                  display: 'flex', alignItems: 'center', gap: 10,
+                  background: T.card,
+                  border: `1px solid ${active ? T.forest : T.line}`,
+                  borderRadius: T.r.md, padding: '8px 8px 8px 12px',
+                  boxShadow: active ? '0 0 0 3px rgba(45,80,22,0.06)' : 'none',
+                }}>
+                  <div style={{ width: 36, height: 36, borderRadius: 10, background: T.forest, opacity: 0.6, flexShrink: 0 }} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{
+                        fontFamily: T.font, fontSize: 14.5, fontWeight: 600, color: T.ink, letterSpacing: '-0.01em',
+                        whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                      }}>{b.commonName}</span>
+                    </div>
+                    <div style={{
+                      fontFamily: T.fontSerif, fontStyle: 'italic', fontSize: 12, color: T.ink2,
+                      whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                    }}>{b.scientificName}</div>
+                  </div>
+                  {/* Tally controls */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+                    <button onClick={() => bump(b.id, -1)} disabled={n === 0} style={{
+                      width: 40, height: 40, border: `1px solid ${T.line}`,
+                      background: n === 0 ? T.bgDeep : T.card,
+                      color: n === 0 ? T.ink3 : T.ink,
+                      borderRadius: T.r.sm, cursor: n === 0 ? 'default' : 'pointer',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    }}><MinusIcon /></button>
+                    <div style={{
+                      minWidth: 40, height: 40, padding: '0 8px',
+                      background: active ? T.forest : 'transparent',
+                      color: active ? '#fff' : T.ink3,
+                      borderRadius: T.r.sm,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontFamily: T.fontDisplay, fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em',
+                    }}>{n}</div>
+                    <button onClick={() => bump(b.id, 1)} style={{
+                      width: 40, height: 40,
+                      border: `1px solid ${active ? T.forest : T.lineStrong}`,
+                      background: active ? T.forest : T.card,
+                      color: active ? '#fff' : T.ink,
+                      borderRadius: T.r.sm, cursor: 'pointer',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    }}><PlusIcon /></button>
+                  </div>
+                </div>
+              );
+            })}
+            {visibleList.length === 0 && butterflies.length > 0 && (
+              <div style={{ textAlign: 'center', padding: 40, color: T.ink2, fontFamily: T.font, fontSize: 14 }}>
+                {seenFilter ? 'No sightings recorded yet.' : `No species match "${search}"`}
+              </div>
+            )}
+            {butterflies.length === 0 && (
+              <div style={{ textAlign: 'center', padding: 40, color: T.ink2, fontFamily: T.font, fontSize: 14 }}>
+                Loading species…
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* ── Floating timer pill ── */}
+        <FloatingTimer
+          seconds={secondsElapsed}
+          running={timerRunning}
+          onToggle={() => setTimerRunning(r => !r)}
+          total={grandTotal}
+          onDone={onSubmit}
+        />
+      </div>
+    </div>
+  );
 };
 
 export default SurveyRecording;
