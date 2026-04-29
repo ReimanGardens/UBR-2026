@@ -3,7 +3,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min';
 import { JSX, MouseEvent, MouseEventHandler, ReactElement, useEffect, useState } from 'react';
 import { SubmitOptions, useNavigate } from "react-router-dom";
-import { getCurrentWeather } from '../utils/weather.tsx';
+import { getCurrentWeather } from '../Utils/weather.tsx';
 
 import SurveyData from '../Classes/Interfaces/SurveyData';
 import SurveyUnits from '../Classes/Interfaces/SurveyUnits';

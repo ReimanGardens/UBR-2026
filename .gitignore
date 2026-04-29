@@ -15,7 +15,7 @@ target/
 *.classpath
 *.project
 .settings/
-frontend/
+
 
 # OS
 .DS_Store

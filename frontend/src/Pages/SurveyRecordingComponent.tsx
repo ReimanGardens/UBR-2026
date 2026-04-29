@@ -7,7 +7,7 @@ import React, { JSX, useEffect, useState } from "react";
 import Butterfly from "../Classes/Butterfly.tsx"
 import SurveyData from "../Classes/Interfaces/SurveyData.tsx";
 import { useLocation, useNavigate } from "react-router-dom";
-import { getCurrentWeather } from "../utils/weather.tsx";
+import { getCurrentWeather } from "../Utils/weather.tsx";
 
 const NUM_SECTIONS = 5;
 

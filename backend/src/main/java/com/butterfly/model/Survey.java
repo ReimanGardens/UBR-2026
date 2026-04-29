@@ -57,7 +57,6 @@ public class Survey {
     @Column(name = "temperature")
     private Integer temperature;
 
-
     @Column(name = "latitude", precision = 9, scale = 6)
     private BigDecimal latitude;
 
@@ -81,6 +80,12 @@ public class Survey {
 
     @Column(name = "submitted_at")
     private java.time.LocalDateTime submittedAt;
+
+    @Column(name = "weather_start", columnDefinition = "TEXT")
+    private String weatherStart;
+
+    @Column(name = "weather_end", columnDefinition = "TEXT")
+    private String weatherEnd;
 
     @PrePersist
     protected void onCreate() {

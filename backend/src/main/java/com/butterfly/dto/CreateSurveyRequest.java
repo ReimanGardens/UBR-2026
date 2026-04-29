@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.List;
 
 @Data
 public class CreateSurveyRequest {
@@ -42,4 +43,14 @@ public class CreateSurveyRequest {
     private BigDecimal latitude;
 
     private BigDecimal longitude;
+
+    private Long startTime;
+
+    private Long endTime;
+
+    private Integer secondsElapsed;
+
+    private List<ButterflySighting> butterflySightings;
+
+    private Object weatherStart;
 }
