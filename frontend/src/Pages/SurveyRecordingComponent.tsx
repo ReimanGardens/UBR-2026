@@ -259,6 +259,8 @@ const SurveyRecording = () => {
   }, []);
 
   const onSubmit = () => {
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+    const { latitude, longitude } = pos.coords;
     const survey = JSON.parse(localStorage.getItem("survey") as string);
     const body = JSON.stringify({
       name: survey?.name, type: survey?.type, numSections: survey?.numSections,
@@ -270,6 +272,8 @@ const SurveyRecording = () => {
       secondsElapsed: secondsElapsed,
       butterflySightings: Object.values(sightings),
       locations: locationsTracked,
+      latitude: latitude,
+      longitude: longitude,
     });
 
     fetch(`api/surveys?userId=${userId}`, {
@@ -290,6 +294,7 @@ const SurveyRecording = () => {
         console.error('Error submitting survey:', error);
         alert('Error submitting survey: ' + error.message);
       });
+    });
   };
 
   const sectionLabels = Array.from({ length: numSections }, (_, i) => String.fromCharCode(65 + i));
