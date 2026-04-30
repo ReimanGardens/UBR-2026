@@ -84,13 +84,13 @@ public class SurveyService {
                 detail.setId(detailId);
                 detail.setSurvey(saved);
                 detail.setButterfly(butterfly);
-                detail.setCount(sighting.getTotal().intValue());
+                detail.setTotal(sighting.getTotal().intValue());
 
                 if (sighting.getSectionSightings() != null) {
-                    ArrayList<String> sectionCounts = sighting.getSectionSightings().stream()
+                    ArrayList<String> sectionSightings = sighting.getSectionSightings().stream()
                             .map(String::valueOf)
                             .collect(Collectors.toCollection(ArrayList::new));
-                    detail.setSectionCounts(sectionCounts);
+                    detail.setSectionSightings(sectionSightings);
                 }
 
                 surveyDetailRepository.save(detail);
@@ -147,13 +147,13 @@ public class SurveyService {
                 detail.setId(detailId);
                 detail.setSurvey(survey);
                 detail.setButterfly(butterfly);
-                detail.setCount(sighting.getTotal().intValue());
+                detail.setTotal(sighting.getTotal().intValue());
 
                 if (sighting.getSectionSightings() != null) {
-                    ArrayList<String> sectionCounts = sighting.getSectionSightings().stream()
+                    ArrayList<String> sectionSightings = sighting.getSectionSightings().stream()
                             .map(String::valueOf)
                             .collect(Collectors.toCollection(ArrayList::new));
-                    detail.setSectionCounts(sectionCounts);
+                    detail.setSectionSightings(sectionSightings);
                 }
 
                 surveyDetailRepository.save(detail);

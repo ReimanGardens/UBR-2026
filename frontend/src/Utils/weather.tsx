@@ -48,3 +48,25 @@ export const getCurrentWeather = async (lat: number, lon: number) => {
     return null;
   }
 };
+
+export const getCurrentLocation = async (): Promise<GeolocationCoordinates | null> => {
+  if (!navigator?.geolocation) {
+    console.warn("Geolocation is not available in this browser.");
+    return null;
+  }
+
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve(pos.coords),
+      (err) => {
+        console.warn("Unable to get current position, continuing without weather data:", err);
+        resolve(null);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 60000
+      }
+    );
+  });
+};

@@ -7,7 +7,7 @@ import React, { JSX, useEffect, useState } from "react";
 import Butterfly from "../Classes/Butterfly.tsx"
 import SurveyData from "../Classes/Interfaces/SurveyData.tsx";
 import { useLocation, useNavigate } from "react-router-dom";
-import { getCurrentWeather } from "../Utils/weather.tsx";
+import { getCurrentWeather, getCurrentLocation } from "../Utils/weather.tsx";
 
 const NUM_SECTIONS = 5;
 
@@ -425,12 +425,10 @@ const SurveyRecording = () => {
     }
 
     const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+        e.preventDefault();
 
-    navigator.geolocation.getCurrentPosition(async (pos) => {
-        const { latitude, longitude } = pos.coords;
-
-        const weatherEnd = await getCurrentWeather(latitude, longitude);
+        const coords = await getCurrentLocation();
+        const weatherEnd = coords ? await getCurrentWeather(coords.latitude, coords.longitude) : null;
 
         const survey = JSON.parse(localStorage.getItem("survey") as string);
 
@@ -439,34 +437,38 @@ const SurveyRecording = () => {
             return;
         }
 
-        const fullSurvey = {
-            ...survey,
+        const surveyId = survey.surveyId ?? survey.id;
+        if (!surveyId) {
+            alert("No survey ID found. Start the survey first.");
+            return;
+        }
 
-            // ensure backend ALWAYS gets real coordinates
-            latitude: survey.latitude ?? latitude,
-            longitude: survey.longitude ?? longitude,
-
-            weatherEnd,
+        const submitRequest: any = {
             startTime,
             endTime: startTime + secondsElapsed,
             secondsElapsed,
-
+            weatherEnd,
             butterflySightings: Array.from(butterflySightings.values()),
-            locations: locationsTracked
+            locations: locationsTracked.map((loc) => ({
+                timeOffset: loc.time,
+                latitude: loc.location.coords.latitude,
+                longitude: loc.location.coords.longitude,
+                time: loc.location.timestamp
+            }))
         };
 
-        console.log("FINAL SURVEY SENT:", fullSurvey);
+        console.log("FINAL SURVEY SENT:", submitRequest);
 
         try {
             const response = await fetch(
-                `api/surveys?userId=${userId}`,
+                `api/surveys/${surveyId}/submitAll?userId=${userId}`,
                 {
                     method: "POST",
                     headers: {
                         "Accept": "application/json",
                         "Content-Type": "application/json"
                     },
-                    body: JSON.stringify(fullSurvey)
+                    body: JSON.stringify(submitRequest)
                 }
             );
 
@@ -480,8 +482,7 @@ const SurveyRecording = () => {
             console.error(err);
             alert("Error submitting survey: " + err.message);
         }
-    });
-};
+    };
 
     useEffect(() => {
         let user = JSON.parse(localStorage.getItem("user") as string);

@@ -3,7 +3,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min';
 import { JSX, MouseEvent, MouseEventHandler, ReactElement, useEffect, useState } from 'react';
 import { SubmitOptions, useNavigate } from "react-router-dom";
-import { getCurrentWeather } from '../Utils/weather.tsx';
+import { getCurrentWeather, getCurrentLocation } from '../Utils/weather.tsx';
 
 import SurveyData from '../Classes/Interfaces/SurveyData';
 import SurveyUnits from '../Classes/Interfaces/SurveyUnits';
@@ -184,22 +184,19 @@ const SurveyForm = () => {
         }));
     }
 
-    const submitSurvey = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+    const submitSurvey = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
 
-    const form = document.getElementById("surveyForm") as HTMLFormElement;
+        const form = document.getElementById("surveyForm") as HTMLFormElement;
 
-    if (!form.checkValidity()) {
-        form.classList.add("was-validated");
-        return;
-    }
+        if (!form.checkValidity()) {
+            form.classList.add("was-validated");
+            return;
+        }
 
-    navigator.geolocation.getCurrentPosition(async (pos) => {
-        const { latitude, longitude } = pos.coords;
+        const coords = await getCurrentLocation();
+        const weatherStart = coords ? await getCurrentWeather(coords.latitude, coords.longitude) : null;
 
-        const weatherStart = await getCurrentWeather(latitude, longitude);
-
-        // DO NOT mutate state directly
         const windSpeed =
             surveyUnits.windSpeedUnit === "mph"
                 ? surveyData.windSpeed * 1.609
@@ -210,21 +207,40 @@ const SurveyForm = () => {
                 ? ((surveyData.temperature - 32) / 1.8)
                 : surveyData.temperature;
 
-        const finalSurveyData = {
+        const createSurveyRequest: any = {
             ...surveyData,
-            latitude,
-            longitude,
             windSpeed,
             temperature,
-            weatherStart
+            weatherStart,
+            latitude: coords?.latitude ?? null,
+            longitude: coords?.longitude ?? null
         };
 
-        localStorage.setItem("survey", JSON.stringify(finalSurveyData));
+        try {
+            const response = await fetch(`api/surveys?userId=${userId}`, {
+                method: "POST",
+                headers: {
+                    "Accept": "application/json",
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(createSurveyRequest)
+            });
 
-        navigate("/recording");
-    });
-};
+            if (!response.ok) {
+                const err = await response.json();
+                throw new Error(err.error || `Failed to start survey: ${response.status}`);
+            }
 
+            const createdSurvey = await response.json();
+            const surveyId = createdSurvey.id ?? createdSurvey.surveyId ?? null;
+
+            localStorage.setItem("survey", JSON.stringify({ ...createSurveyRequest, surveyId }));
+            navigate("/recording");
+        } catch (err: any) {
+            console.error(err);
+            alert("Error starting survey: " + (err.message || err));
+        }
+    };
     useEffect(() => {
         let user = JSON.parse(localStorage.getItem("user") as string);
         if(user) {

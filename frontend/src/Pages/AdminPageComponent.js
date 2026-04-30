@@ -142,7 +142,12 @@ if (!user?.admin) {
 
   return (
     <div className="container mt-4">
-      <h2>Admin Butterfly Manager</h2>
+      <div className="d-flex justify-content-between align-items-center mb-4">
+        <h2>Admin Butterfly Manager</h2>
+        <button className="btn btn-info" onClick={() => navigate("/analytics")}>
+          📊 View Analytics
+        </button>
+      </div>
         
       <div className="card p-3 mb-4">
         <h5>Add Butterfly</h5>
