@@ -8,6 +8,7 @@ import { getCurrentWeather, getCurrentLocation } from '../Utils/weather.tsx';
 import SurveyData from '../Classes/Interfaces/SurveyData';
 import SurveyUnits from '../Classes/Interfaces/SurveyUnits';
 
+// npm install react-chartjs-2 chart.js MUST RUN THIS COMMAND TO USE CHART.JS COMPONENTS
 const DEFAULT_NUM_RECORDERS = 1;
 const DEFAULT_NUM_SECTIONS = 5;
 
