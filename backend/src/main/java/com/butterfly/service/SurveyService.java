@@ -129,6 +129,7 @@ public class SurveyService {
         survey.setStartTime(request.getStartTime());
         survey.setEndTime(request.getEndTime());
         survey.setSecondsElapsed(request.getSecondsElapsed());
+        survey.setSubmittedAt(java.time.LocalDateTime.now());
 
         if (request.getWeatherEnd() != null) {
             survey.setWeatherEnd(serializeWeather(request.getWeatherEnd()));
