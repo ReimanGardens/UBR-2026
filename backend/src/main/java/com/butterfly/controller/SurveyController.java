@@ -54,12 +54,15 @@ public class SurveyController {
     }
 
     @PostMapping("/{id}/submitAll")
-    public ResponseEntity<Long> submitFullSurvey(
-            @PathVariable Long id,
-            @RequestParam Long userId,
-            @RequestBody SubmitSurveyRequest request) {
-
+    public ResponseEntity<?> submitFullSurvey(
+        @PathVariable Long id,
+        @RequestParam Long userId,
+        @RequestBody SubmitSurveyRequest request) {
+    try {
         Long surveyId = surveyService.submitFullSurvey(userId, id, request);
         return ResponseEntity.ok(surveyId);
+    } catch (RuntimeException e) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
     }
+}
 }

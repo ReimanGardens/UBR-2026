@@ -58,7 +58,6 @@ public class SurveyService {
         survey.setLocation(request.getLocation());
         survey.setNumRecorders(request.getNumRecorders());
         survey.setRecorderNames(request.getRecorderNames());
-        survey.setSections(request.getSections());
         survey.setWindSpeed(request.getWindSpeed());
         survey.setCloudCoverage(request.getCloudCoverage());
         survey.setTemperature(request.getTemperature());
@@ -81,10 +80,10 @@ public class SurveyService {
 
                 SurveyDetailId detailId = new SurveyDetailId(saved.getId(), sighting.getSpeciesId());
                 SurveyDetail detail = new SurveyDetail();
-                detail.setId(detailId);
+                        detail.setId(detailId);
                 detail.setSurvey(saved);
                 detail.setButterfly(butterfly);
-                detail.setTotal(sighting.getTotal().intValue());
+                detail.setTotal(sighting.getTotal());
 
                 if (sighting.getSectionSightings() != null) {
                     ArrayList<String> sectionSightings = sighting.getSectionSightings().stream()
@@ -147,7 +146,7 @@ public class SurveyService {
                 detail.setId(detailId);
                 detail.setSurvey(survey);
                 detail.setButterfly(butterfly);
-                detail.setTotal(sighting.getTotal().intValue());
+                detail.setTotal(sighting.getTotal());
 
                 if (sighting.getSectionSightings() != null) {
                     ArrayList<String> sectionSightings = sighting.getSectionSightings().stream()

@@ -29,7 +29,6 @@ public class SurveyDetailService {
     }
 
     public SurveyDetail addDetail(Long surveyId, Long speciesId, Integer count, String notes) {
-
         Survey survey = surveyRepository.findById(surveyId)
                 .orElseThrow(() -> new RuntimeException("Survey not found with id: " + surveyId));
 
@@ -40,25 +39,22 @@ public class SurveyDetailService {
         detail.setId(new SurveyDetailId(surveyId, speciesId));
         detail.setSurvey(survey);
         detail.setButterfly(butterfly);
-        detail.setCount(count);
+        detail.setTotal(count);
         detail.setNotes(notes);
 
         return surveyDetailRepository.save(detail);
     }
 
     public SurveyDetail updateDetail(Long surveyId, Long speciesId, Integer count, String notes) {
-
         SurveyDetail detail = surveyDetailRepository.findById(new SurveyDetailId(surveyId, speciesId))
                 .orElseThrow(() -> new RuntimeException("Survey detail not found"));
-
-        detail.setCount(count);
+        detail.setTotal(count);
         detail.setNotes(notes);
 
         return surveyDetailRepository.save(detail);
     }
 
     public void deleteDetail(Long surveyId, Long speciesId) {
-
         SurveyDetailId id = new SurveyDetailId(surveyId, speciesId);
 
         if (!surveyDetailRepository.existsById(id)) {
