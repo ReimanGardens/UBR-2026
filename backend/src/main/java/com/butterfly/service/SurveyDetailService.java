@@ -9,6 +9,7 @@ import com.butterfly.repository.SurveyDetailRepository;
 import com.butterfly.repository.SurveyRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
 import java.util.List;
 
 @Service
@@ -30,6 +31,7 @@ public class SurveyDetailService {
     public SurveyDetail addDetail(Long surveyId, Long speciesId, Integer count, String notes) {
         Survey survey = surveyRepository.findById(surveyId)
                 .orElseThrow(() -> new RuntimeException("Survey not found with id: " + surveyId));
+
         Butterfly butterfly = butterflyRepository.findById(speciesId)
                 .orElseThrow(() -> new RuntimeException("Butterfly not found with id: " + speciesId));
 
@@ -39,6 +41,7 @@ public class SurveyDetailService {
         detail.setButterfly(butterfly);
         detail.setTotal(count);
         detail.setNotes(notes);
+
         return surveyDetailRepository.save(detail);
     }
 
@@ -47,14 +50,17 @@ public class SurveyDetailService {
                 .orElseThrow(() -> new RuntimeException("Survey detail not found"));
         detail.setTotal(count);
         detail.setNotes(notes);
+
         return surveyDetailRepository.save(detail);
     }
 
     public void deleteDetail(Long surveyId, Long speciesId) {
         SurveyDetailId id = new SurveyDetailId(surveyId, speciesId);
+
         if (!surveyDetailRepository.existsById(id)) {
             throw new RuntimeException("Survey detail not found");
         }
+
         surveyDetailRepository.deleteById(id);
     }
 }

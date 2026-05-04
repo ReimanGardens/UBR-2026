@@ -1,10 +1,11 @@
 import "../App.css";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getCurrentWeather, getCurrentLocation } from "../Utils/weather.tsx";
 import { T } from "../tokens";
 import Butterfly from "../Classes/Butterfly.tsx";
 
-// ─── Interfaces ────────────────────────────────────────────────────────
+
 class SurveyLocation {
   public time: number;
   public location: GeolocationPosition;
@@ -258,43 +259,56 @@ const SurveyRecording = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const onSubmit = () => {
-    navigator.geolocation.getCurrentPosition(async (pos) => {
-    const { latitude, longitude } = pos.coords;
-    const survey = JSON.parse(localStorage.getItem("survey") as string);
-    const body = JSON.stringify({
-      name: survey?.name, type: survey?.type, numSections: survey?.numSections,
-      sections: survey?.sections, description: survey?.description,
-      numRecorders: survey?.numRecorders, recorderNames: survey?.recorderNames,
-      location: survey?.location, windSpeed: survey?.windSpeed,
-      cloudCoverage: survey?.cloudCoverage, temperature: survey?.temperature,
-      startTime: startTime, endTime: startTime + secondsElapsed,
-      secondsElapsed: secondsElapsed,
-      butterflySightings: Object.values(sightings),
-      locations: locationsTracked,
-      latitude: latitude,
-      longitude: longitude,
-    });
+const onSubmit = async () => {
+      const coords = await getCurrentLocation();
+      const weatherEnd = coords ? await getCurrentWeather(coords.latitude, coords.longitude) : null;
+      const survey = JSON.parse(localStorage.getItem("survey") as string);
 
-    fetch(`api/surveys?userId=${userId}`, {
-      method: "POST",
-      headers: { "Accept": "application/json", "Content-Type": "application/json" },
-      body,
-    })
-      .then(response => {
-        if (response.status !== 201) {
-          return response.json().then(errData => {
-            throw new Error(`POST response was not ok: ${response.status}. Error: ${errData.error}`);
-          });
+      if (!survey) {
+        alert("No survey found in localStorage");
+        return;
+      }
+
+      const surveyId = survey.surveyId ?? survey.id;
+      if (!surveyId) {
+        alert("No survey ID found. Start the survey first.");
+        return;
+      }
+
+      const submitRequest: any = {
+        startTime,
+        endTime: startTime + secondsElapsed,
+        secondsElapsed,
+        weatherEnd,
+        butterflySightings: Object.values(sightings),
+        locations: locationsTracked.map((loc) => ({
+          timeOffset: loc.time,
+          latitude: loc.location.coords.latitude,
+          longitude: loc.location.coords.longitude,
+          time: Math.floor(loc.location.timestamp / 1000),
+        })),
+      };
+
+      try {
+        const response = await fetch(`api/surveys/${surveyId}/submitAll?userId=${userId}`, {
+          method: "POST",
+          headers: {
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(submitRequest),
+        });
+
+        if (!response.ok) {
+          const err = await response.json();
+          throw new Error(err.error || "Survey submission failed");
         }
-        return response.json();
-      })
-      .then(() => navigate("/menu"))
-      .catch(error => {
-        console.error('Error submitting survey:', error);
-        alert('Error submitting survey: ' + error.message);
-      });
-    });
+
+        navigate("/");
+      } catch (err: any) {
+        console.error(err);
+        alert("Error submitting survey: " + err.message);
+      }
   };
 
   const sectionLabels = Array.from({ length: numSections }, (_, i) => String.fromCharCode(65 + i));

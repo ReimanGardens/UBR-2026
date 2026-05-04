@@ -169,6 +169,9 @@ export default function AdminPageComponent() {
             <div style={{ fontFamily: T.fontDisplay, fontSize: 17, fontWeight: 600, color: T.ink, letterSpacing: "-0.01em" }}>Species library</div>
             <div style={{ fontFamily: T.font, fontSize: 12, color: T.ink2, marginTop: 1 }}>Admin</div>
           </div>
+          <button onClick={() => navigate("/analytics")} style={{ height: 40, padding: "0 14px", borderRadius: T.r.md, border: `1px solid ${T.line}`, background: T.forest, color: "#fff", cursor: "pointer", fontFamily: T.font, fontSize: 13, fontWeight: 600, marginRight: 8 }}>
+            📊 Analytics
+          </button>
           <button onClick={() => setShowAdd(s => !s)} style={{ width: 40, height: 40, border: "none", background: "transparent", borderRadius: T.r.pill, display: "flex", alignItems: "center", justifyContent: "center", color: T.ink, cursor: "pointer" }}>
             <PlusIcon />
           </button>

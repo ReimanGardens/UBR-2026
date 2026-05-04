@@ -2,9 +2,11 @@ import '../App.css';
 import { useEffect, useState } from 'react';
 import { useNavigate } from "react-router-dom";
 import { T, US_STATES } from '../tokens';
+import { getCurrentWeather, getCurrentLocation } from '../Utils/weather.tsx';
 import SurveyData from '../Classes/Interfaces/SurveyData';
 import SurveyUnits from '../Classes/Interfaces/SurveyUnits';
 
+// npm install react-chartjs-2 chart.js MUST RUN THIS COMMAND TO USE CHART.JS COMPONENTS
 const DEFAULT_NUM_RECORDERS = 1;
 const DEFAULT_NUM_SECTIONS = 5;
 const MIN_RECORDERS = 1;
@@ -178,18 +180,6 @@ const SurveyForm = () => {
   const changeSurveyUnits = (key: string, value: string) =>
     setSurveyUnits(prev => ({ ...prev, [key]: value }));
 
-  const submitSurvey = () => {
-    let data = { ...surveyData };
-    if (surveyUnits.windSpeedUnit === "mph") {
-      data.windSpeed = data.windSpeed * 1.609;
-    }
-    if (surveyUnits.temperatureUnit === "fahrenheit") {
-      data.temperature = Math.round(((data.temperature - 32.0) / 1.8) * 1000) / 1000;
-    }
-    localStorage.setItem("survey", JSON.stringify(data));
-    navigate("/recording");
-  };
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     let v: any = value;
@@ -214,6 +204,54 @@ const SurveyForm = () => {
       return;
     }
     setSurveyData(prev => ({ ...prev, [name]: v }));
+  };
+
+  const submitSurvey = async () => {
+    const coords = await getCurrentLocation();
+    const weatherStart = coords ? await getCurrentWeather(coords.latitude, coords.longitude) : null;
+
+    const windSpeed =
+      surveyUnits.windSpeedUnit === "mph"
+        ? surveyData.windSpeed * 1.609
+        : surveyData.windSpeed;
+
+    const temperature =
+      surveyUnits.temperatureUnit === "fahrenheit"
+        ? ((surveyData.temperature - 32) / 1.8)
+        : surveyData.temperature;
+
+    const createSurveyRequest: any = {
+      ...surveyData,
+      windSpeed,
+      temperature,
+      weatherStart,
+      latitude: coords?.latitude ?? null,
+      longitude: coords?.longitude ?? null,
+    };
+
+    try {
+      const response = await fetch(`api/surveys?userId=${userId}`, {
+        method: "POST",
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(createSurveyRequest),
+      });
+
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.error || `Failed to start survey: ${response.status}`);
+      }
+
+      const createdSurvey = await response.json();
+      const surveyId = createdSurvey.id ?? createdSurvey.surveyId ?? null;
+      localStorage.setItem("survey", JSON.stringify({ ...createSurveyRequest, surveyId }));
+      navigate("/recording");
+    } catch (err: any) {
+      console.error(err);
+      alert("Error starting survey: " + (err.message || err));
+    }
   };
 
   const updateSectionName = (i: number, val: string) => {

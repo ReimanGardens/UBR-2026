@@ -51,4 +51,5 @@ public class CreateSurveyRequest {
     private Integer secondsElapsed;
 
     private List<ButterflySighting> butterflySightings;
+    private Object weatherStart;
 }

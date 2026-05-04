@@ -7,6 +7,7 @@ import SurveyRecording from './Pages/SurveyRecordingComponent.tsx';
 import MainMenu from './Pages/MainMenuComponent.js';
 import SettingsPage from './Pages/SettingsPageComponent.js';
 import AdminPage from './Pages/AdminPageComponent.js';
+import AnalyticsPage from './Pages/AnalyticsPageComponent.tsx';
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/recording" element={<SurveyRecording />} />
         <Route path="/admin" element={<AdminPage />} />
+        <Route path="/analytics" element={<AnalyticsPage />} />
       </Routes>
     </BrowserRouter>
   );
