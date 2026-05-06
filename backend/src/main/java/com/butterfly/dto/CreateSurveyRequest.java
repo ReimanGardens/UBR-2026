@@ -1,14 +1,15 @@
 package com.butterfly.dto;
 
-import com.butterfly.dto.SurveyLocationRequest;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
-import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
 
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -30,6 +31,8 @@ public class CreateSurveyRequest {
     private ArrayList<String> recorderNames;
 
     /* sections for Pollard walk surveys */
+    private Integer numSections;
+
     private ArrayList<String> sections;
 
     @Size(max = 100, message = "Location must be 100 characters or less")

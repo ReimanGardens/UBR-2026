@@ -216,7 +216,151 @@ const SurveySummary = () => {
     }
   }, []);
 
-  // ── Map ─────────────────────────────────────────────────────────────────────
+    const initMap = (locations: Array<SurveyLocation>) => {
+        if (locations.length === 0) return;
+
+        const meanLat = locations.reduce((sum, loc) => sum + loc.latitude, 0) / locations.length;
+        const meanLng = locations.reduce((sum, loc) => sum + loc.longitude, 0) / locations.length;
+
+        const routePath = locations.map(loc => ({ lat: loc.latitude, lng: loc.longitude }));
+        setMap(
+            <Map defaultZoom={15} defaultCenter={{lat: meanLat, lng: meanLng}} mapId="d8fafa87f8f6da3abba375ce">
+                <Polyline path={routePath} strokeColor={T.forestDeep}/>
+                {locations.map((loc, idx) => (
+                    <AdvancedMarker key={idx} position={{lat: loc.latitude, lng: loc.longitude}}>
+                        <Pin
+                            background={'#0f9d58'}
+                            borderColor={'#006425'}
+                            glyphColor={'#60d98f'}
+                        />
+                    </AdvancedMarker>
+                ))}
+            </Map>
+        );
+    }
+
+    const getTotalSightings = () => {
+        if(surveySightings) {
+            let sum = 0;
+            for(let i = 0; i < surveySightings.length; i++) {
+                sum += surveySightings[i].sightings.total;
+            }
+            return sum;
+        } else {
+            return 0;
+        }
+    }
+
+    const secondsToDate = (seconds: number) => {
+        let date = new Date(seconds * 1000);
+
+        return date.toLocaleString();
+    }
+
+    const downloadCSV = (info: number) => {
+        switch (info) {
+            case (0): {
+                let cols = ["name", "type", "numSections", "sections", "description", "numRecorders", "recorderNames", "location", "windSpeed", "cloudCoverage", "temperature", "latitude", "longitude"];
+                let surveyInfo = [survey?.name, survey?.type, survey?.numSections, survey?.sections, survey?.description, survey?.numRecorders, survey?.recorderNames, survey?.location, survey?.windSpeed, survey?.cloudCoverage, survey?.temperature, survey?.latitude, survey?.longitude]
+                let csvContent = "data:text/csv;charset=utf-8,"
+                csvContent += cols.join(",") + "\r\n" + surveyInfo.join(",");
+                
+                let encodedUri = encodeURI(csvContent);
+                let link = document.createElement("a");
+                link.setAttribute("href", encodedUri);
+                link.setAttribute("download", "survey_information.csv");
+                document.body.appendChild(link); // Required for FF
+
+                link.click(); 
+                break;
+            }
+            case (1): {
+                let cols = ["id", "commonName", "scientificName", "commonFamilyName", "scientificFamilyName", "commonSubfamilyName", "scientificSubfamilyName"];
+                if(survey?.type === "pollard") {
+                    for(let i = 0; i < survey?.numSections; i++) {
+                        cols.push(String.fromCharCode(65 + Number(i))); 
+                    }
+                }
+                cols.push("total");
+                let csvContent = "data:text/csv;charset=utf-8,"
+                csvContent += cols.join(",") + "\r\n"
+                if(surveySightings) {
+                    for(let i = 0; i < surveySightings.length; i++) {
+                        let sightingInfo = [surveySightings[i].butterfly.id, surveySightings[i].butterfly.commonName, surveySightings[i].butterfly.scientificName, surveySightings[i].butterfly.commonFamilyName, surveySightings[i].butterfly.scientificFamilyName, surveySightings[i].butterfly.commonSubfamilyName, surveySightings[i].butterfly.scientificSubfamilyName, surveySightings[i].sightings.sectionSightings, surveySightings[i].sightings.total]
+                        csvContent += sightingInfo + "\r\n";
+                    }
+                    let encodedUri = encodeURI(csvContent);
+                    let link = document.createElement("a");
+                    link.setAttribute("href", encodedUri);
+                    link.setAttribute("download", "survey_sightings.csv");
+                    document.body.appendChild(link); // Required for FF
+
+                    link.click(); 
+                }
+                break;
+            }
+            case (2): {
+                let cols = ["time", "latitude", "longitude"];
+                let csvContent = "data:text/csv;charset=utf-8,"
+                csvContent += cols.join(",") + "\r\n"
+                if(surveyLocations) {
+                    for(let i = 0; i < surveyLocations.length; i++) {
+                        let locationInfo = [surveyLocations[i].time, surveyLocations[i].latitude, surveyLocations[i].longitude];
+                        csvContent += locationInfo + "\r\n";
+                    }
+
+                    let encodedUri = encodeURI(csvContent);
+                    let link = document.createElement("a");
+                    link.setAttribute("href", encodedUri);
+                    link.setAttribute("download", "survey_locations.csv");
+                    document.body.appendChild(link); // Required for FF
+
+                    link.click(); 
+                } 
+                break;
+            }       
+        }
+    }
+
+    const addSectionOptions = () => {
+            const newSectionOption = (index: number) => {
+                return(
+                    <option className="dropdown-item" value={String(index)}>{String.fromCharCode(65 + Number(index))}</option>
+                )
+            }
+            if(survey?.type == "pollard") {
+                let modifySectionOptions = new Array<JSX.Element>();
+                for(let i = 0; i < survey.numSections; i++) {
+                    modifySectionOptions.push(newSectionOption(i));
+                }
+                setSectionOptions(modifySectionOptions);
+                (document.getElementById("currentSection") as HTMLElement).style.display = "block";
+            } else{
+                (document.getElementById("currentSection") as HTMLElement).style.display = "none";
+            }
+        }
+    
+    const changeSection = (e: React.FocusEvent<HTMLSelectElement>) => {
+            let {name, value} = e.target;
+            setCurrentSection(Number(value)); 
+        }
+
+    useEffect(() => {
+        if(localStorage.getItem("surveyId")) {
+            let surveyId = Number(localStorage.getItem("surveyId") as string);
+            setSurveyId(surveyId);
+            fetchSurvey(surveyId);
+        } else {
+            navigate("/menu");
+        }
+        
+    }, []);
+
+    useEffect(() => {
+        if (surveyLocations && surveyLocations.length > 0) {
+            initMap(surveyLocations);
+        }
+    }, [surveyLocations]);
 
   const mapContent = locations.length > 0 ? (() => {
     const meanLat = locations.reduce((s, l) => s + l.latitude, 0) / locations.length;

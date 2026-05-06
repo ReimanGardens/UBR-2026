@@ -1,13 +1,24 @@
 package com.butterfly.model;
 
-import com.butterfly.converter.StringListConverter;
-import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+
+import com.butterfly.converter.StringListConverter;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "surveys")
@@ -35,6 +46,9 @@ public class Survey {
 
     @Column(name = "location_name", length = 100)
     private String location;
+
+    @Column(name = "num_sections")
+    private Integer numSections;
 
     @Column(name = "num_recorders")
     private Integer numRecorders;
