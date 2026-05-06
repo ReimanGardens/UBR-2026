@@ -128,7 +128,7 @@ export default function MainMenu() {
         {/* Nav tiles */}
         <div style={{ fontFamily: T.font, fontSize: 12, fontWeight: 600, color: T.ink2, letterSpacing: '0.08em', textTransform: 'uppercase', margin: '24px 4px 10px' }}>More</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {tile('Recent surveys', '3 drafts · 9 submitted', <ListIcon size={22} />, T.forest, () => {})}
+          {tile('Recent surveys', 'View and manage past surveys', <ListIcon size={22} />, T.forest, () => navigate("/surveys"))}
           {tile('Settings', 'Defaults, units, sections', <SettingsIcon size={22} />, T.honey, () => navigate("/settings"))}
           {tile('Admin', 'Manage species library', <ShieldIcon size={22} />, '#3F4440', () => navigate("/admin"))}
         </div>

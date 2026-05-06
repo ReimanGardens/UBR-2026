@@ -152,8 +152,16 @@ const SurveyRecording = () => {
   // Timer
   useEffect(() => {
     if (!timerRunning) return;
-    const id = setInterval(() => setSecondsElapsed(s => s + 1), 1000);
+    let seconds = secondsElapsed;
+    let tick = Date.now();
+    const id = setInterval(() => {
+      const delta = Date.now() - tick;
+      tick = Date.now();
+      seconds += Math.floor(delta / 1000);
+      setSecondsElapsed(seconds);
+    }, 1000);
     return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timerRunning]);
 
   // Sightings helpers
