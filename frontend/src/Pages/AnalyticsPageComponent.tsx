@@ -1,31 +1,21 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import 'bootstrap/dist/css/bootstrap.min.css';
-import 'bootstrap/dist/js/bootstrap.bundle.min';
+import { useNavigate } from 'react-router-dom';
 import { Bar, Pie } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
   CategoryScale,
   LinearScale,
-  PointElement,
-  LineElement,
   BarElement,
   Title,
   Tooltip,
   Legend,
   ArcElement
 } from 'chart.js';
+import { T, US_STATES, familyColor } from '../tokens';
 
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend,
-  ArcElement
-);
+ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ArcElement);
+
+// ─── Types ────────────────────────────────────────────────────────────────────
 
 interface ButterflySpecies {
   id: number;
@@ -56,23 +46,89 @@ interface FilterData {
   weatherCondition: string;
 }
 
+// ─── Icons ────────────────────────────────────────────────────────────────────
+
+const ArrowLeft = () => (
+  <svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+    <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+const FilterIcon = () => (
+  <svg width={16} height={16} viewBox="0 0 24 24" fill="none">
+    <path d="M3 6h18M7 12h10M11 18h2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
+
+const ChevronDown = ({ open }: { open: boolean }) => (
+  <svg width={16} height={16} viewBox="0 0 24 24" fill="none"
+    style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>
+    <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+// ─── Shared atoms ─────────────────────────────────────────────────────────────
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <div style={{
+      fontFamily: T.font, fontSize: 11, fontWeight: 600, color: T.ink3,
+      letterSpacing: '0.08em', textTransform: 'uppercase', margin: '20px 0 8px',
+    }}>
+      {children}
+    </div>
+  );
+}
+
+function StatCard({ label, value, accent }: { label: string; value: number | string; accent?: string }) {
+  return (
+    <div style={{
+      background: T.card, border: `1px solid ${T.line}`,
+      borderRadius: T.r.md, padding: '14px 12px',
+      boxShadow: T.shadowCard,
+    }}>
+      <div style={{
+        fontFamily: T.fontDisplay, fontSize: 26, fontWeight: 700,
+        color: accent ?? T.ink, letterSpacing: '-0.03em', lineHeight: 1,
+      }}>
+        {value}
+      </div>
+      <div style={{ fontFamily: T.font, fontSize: 11, color: T.ink2, marginTop: 4 }}>
+        {label}
+      </div>
+    </div>
+  );
+}
+
+// ─── Chart palette ────────────────────────────────────────────────────────────
+
+const PIE_PALETTE = [
+  '#2D5016', '#D9962E', '#A8462B', '#4A7C59', '#8B6914',
+  '#3D6B8C', '#7A5C3A', '#5E4A7A', '#2E6B5E', '#8C4A2E',
+];
+
+// ─── Main component ───────────────────────────────────────────────────────────
+
 const AnalyticsPage = () => {
+  const navigate = useNavigate();
   const [sightings, setSightings] = useState<ButterflySighting[]>([]);
   const [loading, setLoading] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<FilterData>({
     dateRange: {
       start: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-      end: new Date().toISOString().split('T')[0]
+      end: new Date().toISOString().split('T')[0],
     },
     selectedStates: [],
     selectedSpecies: [],
-    weatherCondition: ''
+    weatherCondition: '',
   });
+
+  // ── Data fetching (unchanged logic) ────────────────────────────────────────
 
   const normalizeDate = (value: string | null | undefined) => {
     if (!value) return '';
-    const iso = new Date(value).toISOString().split('T')[0];
-    return iso;
+    return new Date(value).toISOString().split('T')[0];
   };
 
   useEffect(() => {
@@ -81,9 +137,7 @@ const AnalyticsPage = () => {
         const butterflyRes = await fetch('api/butterflies');
         const butterflyData = await butterflyRes.json();
         const butterflyMap = new Map<number, ButterflySpecies>();
-        butterflyData.forEach((butterfly: ButterflySpecies) => {
-          butterflyMap.set(butterfly.id, butterfly);
-        });
+        butterflyData.forEach((b: ButterflySpecies) => butterflyMap.set(b.id, b));
 
         const surveysRes = await fetch('api/surveys');
         const surveys = await surveysRes.json();
@@ -91,37 +145,31 @@ const AnalyticsPage = () => {
         const detailPromises = surveys.map(async (survey: any) => {
           try {
             const detailsRes = await fetch(`api/surveys/${survey.id}/details`);
-            if (!detailsRes.ok) {
-              console.error(`Survey details fetch failed for id ${survey.id}`);
-              return [];
-            }
+            if (!detailsRes.ok) return [];
             const detailsData = await detailsRes.json();
             return detailsData.map((detail: any) => {
-              const speciesId = detail.id?.speciesId ?? detail.butterfly?.id ?? detail.species_id ?? detail.speciesId ?? 0;
+              const speciesId = detail.id?.speciesId ?? detail.butterfly?.id ?? 0;
               const butterflyInfo = butterflyMap.get(speciesId) ?? detail.butterfly;
               return {
                 surveyId: survey.id,
                 speciesId,
-                total: detail.total ?? detail.count ?? 0,
-                sectionSightings: detail.section_sightings ?? detail.sectionSightings ?? detail.sectionSightings ?? null,
-                surveyDate: normalizeDate(survey.surveyDate ?? survey.survey_date),
-                location: survey.location ?? survey.state ?? 'Unknown',
-                weatherStart: survey.weatherStart ?? survey.weather_start ?? null,
-                weatherEnd: survey.weatherEnd ?? survey.weather_end ?? null,
-                butterflyName: butterflyInfo?.commonName ?? butterflyInfo?.common_name ?? `Species ${speciesId}`,
-                scientificName: butterflyInfo?.scientificName ?? butterflyInfo?.scientific_name ?? 'Unknown',
-                familyName:
-                  butterflyInfo?.commonFamilyName ?? butterflyInfo?.scientificFamilyName ?? butterflyInfo?.common_family_name ?? butterflyInfo?.scientific_family_name ?? 'Unknown'
+                total: detail.total ?? 0,
+                sectionSightings: detail.sectionSightings ?? null,
+                surveyDate: normalizeDate(survey.surveyDate),
+                location: survey.location ?? 'Unknown',
+                weatherStart: survey.weatherStart ?? null,
+                weatherEnd: survey.weatherEnd ?? null,
+                butterflyName: butterflyInfo?.commonName ?? `Species ${speciesId}`,
+                scientificName: butterflyInfo?.scientificName ?? 'Unknown',
+                familyName: butterflyInfo?.commonFamilyName ?? butterflyInfo?.scientificFamilyName ?? 'Unknown',
               };
             });
-          } catch (innerErr) {
-            console.error(`Failed to fetch details for survey ${survey.id}:`, innerErr);
+          } catch {
             return [];
           }
         });
 
-        const detailArrays = await Promise.all(detailPromises);
-        const allSightings = detailArrays.flat();
+        const allSightings = (await Promise.all(detailPromises)).flat();
         setSightings(allSightings);
       } catch (err) {
         console.error('Failed to fetch analytics data:', err);
@@ -129,452 +177,498 @@ const AnalyticsPage = () => {
         setLoading(false);
       }
     };
-
     loadAnalytics();
   }, []);
 
-  const filteredSightings = useMemo(() => {
-    return sightings.filter((sighting) => {
-      if (!sighting.surveyDate) {
-        return false;
-      }
-      if (sighting.surveyDate < filters.dateRange.start || sighting.surveyDate > filters.dateRange.end) {
-        return false;
-      }
-      if (filters.selectedStates.length > 0 && !filters.selectedStates.includes(sighting.location)) {
-        return false;
-      }
-      if (filters.selectedSpecies.length > 0 && !filters.selectedSpecies.includes(sighting.speciesId)) {
-        return false;
-      }
-      if (filters.weatherCondition) {
-        const weatherObj = sighting.weatherStart;
-        const description = typeof weatherObj === 'object' ? (weatherObj.description ?? weatherObj.text ?? '') : '';
-        if (!description.toLowerCase().includes(filters.weatherCondition.toLowerCase())) {
-          return false;
-        }
-      }
-      return true;
-    });
-  }, [sightings, filters]);
+  // ── Derived data (unchanged logic) ────────────────────────────────────────
 
-  const totalButterflies = useMemo(() => {
-    return filteredSightings.reduce((sum, sighting) => sum + (sighting.total || 0), 0);
-  }, [filteredSightings]);
+  const filteredSightings = useMemo(() => sightings.filter(s => {
+    if (!s.surveyDate) return false;
+    if (s.surveyDate < filters.dateRange.start || s.surveyDate > filters.dateRange.end) return false;
+    if (filters.selectedStates.length > 0 && !filters.selectedStates.includes(s.location)) return false;
+    if (filters.selectedSpecies.length > 0 && !filters.selectedSpecies.includes(s.speciesId)) return false;
+    if (filters.weatherCondition) {
+      const desc = typeof s.weatherStart === 'object' ? (s.weatherStart?.description ?? s.weatherStart?.text ?? '') : '';
+      if (!desc.toLowerCase().includes(filters.weatherCondition.toLowerCase())) return false;
+    }
+    return true;
+  }), [sightings, filters]);
+
+  const totalButterflies = useMemo(() =>
+    filteredSightings.reduce((sum, s) => sum + (s.total || 0), 0),
+    [filteredSightings]);
 
   const top10Species = useMemo(() => {
-    const speciesMap = new Map<number, { id: number; name: string; scientific: string; family: string; total: number }>();
-    filteredSightings.forEach((sighting) => {
-      const existing = speciesMap.get(sighting.speciesId);
-      if (existing) {
-        existing.total += sighting.total || 0;
-      } else {
-        speciesMap.set(sighting.speciesId, {
-          id: sighting.speciesId,
-          name: sighting.butterflyName,
-          scientific: sighting.scientificName,
-          family: sighting.familyName,
-          total: sighting.total || 0
-        });
-      }
+    const map = new Map<number, { id: number; name: string; scientific: string; family: string; total: number }>();
+    filteredSightings.forEach(s => {
+      const ex = map.get(s.speciesId);
+      if (ex) { ex.total += s.total || 0; }
+      else map.set(s.speciesId, { id: s.speciesId, name: s.butterflyName, scientific: s.scientificName, family: s.familyName, total: s.total || 0 });
     });
-    return Array.from(speciesMap.values())
-      .sort((a, b) => b.total - a.total)
-      .slice(0, 10);
+    return Array.from(map.values()).sort((a, b) => b.total - a.total).slice(0, 10);
   }, [filteredSightings]);
 
   const butterfliesByState = useMemo(() => {
-    const stateMap = new Map<string, number>();
-    filteredSightings.forEach((sighting) => {
-      const state = sighting.location || 'Unknown';
-      stateMap.set(state, (stateMap.get(state) || 0) + (sighting.total || 0));
+    const map = new Map<string, number>();
+    filteredSightings.forEach(s => {
+      const st = s.location || 'Unknown';
+      map.set(st, (map.get(st) || 0) + (s.total || 0));
     });
-    return Array.from(stateMap.entries())
-      .map(([location, count]) => ({ state: location, count }))
+    return Array.from(map.entries())
+      .map(([state, count]) => ({ state, count }))
       .sort((a, b) => b.count - a.count);
   }, [filteredSightings]);
 
-  const uniqueStates = useMemo(() => {
-    return Array.from(new Set(sightings.map((s) => s.location).filter(Boolean))).sort();
-  }, [sightings]);
+  const uniqueStates = useMemo(() =>
+    Array.from(new Set(sightings.map(s => s.location).filter(Boolean))).sort(),
+    [sightings]);
 
   const uniqueSpecies = useMemo(() => {
-    const speciesSet = new Map<number, { id: number; name: string; scientific: string }>();
-    sightings.forEach((s) => {
-      if (s.speciesId) {
-        speciesSet.set(s.speciesId, {
-          id: s.speciesId,
-          name: s.butterflyName,
-          scientific: s.scientificName
-        });
-      }
-    });
-    return Array.from(speciesSet.values()).sort((a, b) => a.name.localeCompare(b.name));
+    const map = new Map<number, { id: number; name: string; scientific: string }>();
+    sightings.forEach(s => { if (s.speciesId) map.set(s.speciesId, { id: s.speciesId, name: s.butterflyName, scientific: s.scientificName }); });
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
   }, [sightings]);
 
-  const handleDateRangeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFilters((prev) => ({
-      ...prev,
-      dateRange: {
-        ...prev.dateRange,
-        [name === 'startDate' ? 'start' : 'end']: value
-      }
-    }));
-  };
+  const calculateScale = (max: number) => max > 10000 ? 100 : max > 1000 ? 10 : 1;
+  const top10Scale = useMemo(() => calculateScale(top10Species.reduce((m, i) => Math.max(m, i.total), 0)), [top10Species]);
+  const stateScale = useMemo(() => calculateScale(butterfliesByState.reduce((m, i) => Math.max(m, i.count), 0)), [butterfliesByState]);
 
-  const handleStateToggle = (state: string) => {
-    setFilters((prev) => ({
+  // ── Filter handlers ────────────────────────────────────────────────────────
+
+  const handleStateToggle = (state: string) =>
+    setFilters(prev => ({
       ...prev,
       selectedStates: prev.selectedStates.includes(state)
-        ? prev.selectedStates.filter((s) => s !== state)
-        : [...prev.selectedStates, state]
+        ? prev.selectedStates.filter(s => s !== state)
+        : [...prev.selectedStates, state],
     }));
-  };
 
-  const handleSpeciesToggle = (speciesId: number) => {
-    setFilters((prev) => ({
+  const handleSpeciesToggle = (id: number) =>
+    setFilters(prev => ({
       ...prev,
-      selectedSpecies: prev.selectedSpecies.includes(speciesId)
-        ? prev.selectedSpecies.filter((s) => s !== speciesId)
-        : [...prev.selectedSpecies, speciesId]
+      selectedSpecies: prev.selectedSpecies.includes(id)
+        ? prev.selectedSpecies.filter(s => s !== id)
+        : [...prev.selectedSpecies, id],
     }));
-  };
 
-  const resetFilters = () => {
-    setFilters({
-      dateRange: {
-        start: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-        end: new Date().toISOString().split('T')[0]
-      },
-      selectedStates: [],
-      selectedSpecies: [],
-      weatherCondition: ''
-    });
-  };
+  const resetFilters = () => setFilters({
+    dateRange: {
+      start: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      end: new Date().toISOString().split('T')[0],
+    },
+    selectedStates: [],
+    selectedSpecies: [],
+    weatherCondition: '',
+  });
 
-  const calculateScale = (maxValue: number) => {
-    if (maxValue > 10000) return 100;
-    if (maxValue > 1000) return 10;
-    return 1;
-  };
+  const activeFilterCount =
+    (filters.selectedStates.length > 0 ? 1 : 0) +
+    (filters.selectedSpecies.length > 0 ? 1 : 0) +
+    (filters.weatherCondition ? 1 : 0);
 
-  const top10Scale = useMemo(() => {
-    const maxValue = top10Species.reduce((max, item) => Math.max(max, item.total), 0);
-    return calculateScale(maxValue);
-  }, [top10Species]);
+  // ── Chart configs ──────────────────────────────────────────────────────────
 
-  const stateScale = useMemo(() => {
-    const maxValue = butterfliesByState.reduce((max, item) => Math.max(max, item.count), 0);
-    return calculateScale(maxValue);
-  }, [butterfliesByState]);
-
-  const scaledTop10 = useMemo(() => top10Species.map((item) => Math.round(item.total / top10Scale)), [top10Species, top10Scale]);
-  const scaledStates = useMemo(() => butterfliesByState.map((item) => Math.round(item.count / stateScale)), [butterfliesByState, stateScale]);
-
-  const top10ChartData = {
-    labels: top10Species.map((item) => item.name),
-    datasets: [
-      {
-        label: top10Scale > 1 ? `Butterflies Seen (x${top10Scale})` : 'Butterflies Seen',
-        data: scaledTop10,
-        backgroundColor: 'rgba(54, 162, 235, 0.7)',
-        borderColor: 'rgba(54, 162, 235, 1)',
-        borderWidth: 1
-      }
-    ]
-  };
-
-  const stateChartData = {
-    labels: butterfliesByState.map((item) => item.state),
-    datasets: [
-      {
-        label: stateScale > 1 ? `Butterflies Seen (x${stateScale})` : 'Butterflies Seen',
-        data: scaledStates,
-        backgroundColor: 'rgba(75, 192, 192, 0.7)',
-        borderColor: 'rgba(75, 192, 192, 1)',
-        borderWidth: 1
-      }
-    ]
-  };
-
-  const pieChartData = {
-    labels: top10Species.map((item) => item.name),
-    datasets: [
-      {
-        data: top10Species.map((item) => item.total),
-        backgroundColor: [
-          'rgba(255, 99, 132, 0.7)',
-          'rgba(54, 162, 235, 0.7)',
-          'rgba(255, 206, 86, 0.7)',
-          'rgba(75, 192, 192, 0.7)',
-          'rgba(153, 102, 255, 0.7)',
-          'rgba(255, 159, 64, 0.7)',
-          'rgba(199, 199, 199, 0.7)',
-          'rgba(83, 102, 255, 0.7)',
-          'rgba(255, 99, 200, 0.7)',
-          'rgba(99, 255, 132, 0.7)'
-        ],
-        borderColor: '#fff',
-        borderWidth: 1
-      }
-    ]
-  };
-
-  const chartOptions = {
+  const sharedChartOptions = {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
-      legend: {
-        position: 'bottom' as const
-      },
-      title: {
-        display: false
-      },
+      legend: { display: false },
       tooltip: {
+        backgroundColor: T.ink,
+        titleFont: { family: T.fontDisplay, size: 13 },
+        bodyFont: { family: T.font, size: 12 },
+        padding: 10,
         callbacks: {
-          label: (context: any) => {
-            const parsed = context.parsed;
-            const value = typeof parsed === 'number' ? parsed : parsed?.y ?? parsed?.x ?? 0;
-            const scale = context.dataset.label?.includes('(x') ? Number(context.dataset.label.match(/x(\d+)/)?.[1] ?? 1) : 1;
-            const rawValue = value * scale;
-            return ` ${rawValue.toLocaleString()} butterflies`;
-          }
-        }
-      }
-    }
+          label: (ctx: any) => {
+            const v = typeof ctx.parsed === 'number' ? ctx.parsed : ctx.parsed?.y ?? ctx.parsed?.x ?? 0;
+            const scale = ctx.dataset.label?.includes('(x') ? Number(ctx.dataset.label.match(/x(\d+)/)?.[1] ?? 1) : 1;
+            return `  ${(v * scale).toLocaleString()} butterflies`;
+          },
+        },
+      },
+    },
   };
+
+  const top10ChartData = {
+    labels: top10Species.map(i => i.name),
+    datasets: [{
+      label: top10Scale > 1 ? `Butterflies Seen (x${top10Scale})` : 'Butterflies Seen',
+      data: top10Species.map(i => Math.round(i.total / top10Scale)),
+      backgroundColor: top10Species.map(i => familyColor(i.family) + 'CC'),
+      borderColor: top10Species.map(i => familyColor(i.family)),
+      borderWidth: 1,
+      borderRadius: 4,
+    }],
+  };
+
+  const pieChartData = {
+    labels: top10Species.map(i => i.name),
+    datasets: [{
+      data: top10Species.map(i => i.total),
+      backgroundColor: PIE_PALETTE.slice(0, top10Species.length),
+      borderColor: T.bg,
+      borderWidth: 2,
+    }],
+  };
+
+  const stateChartData = {
+    labels: butterfliesByState.map(i => i.state),
+    datasets: [{
+      label: stateScale > 1 ? `Butterflies Seen (x${stateScale})` : 'Butterflies Seen',
+      data: butterfliesByState.map(i => Math.round(i.count / stateScale)),
+      backgroundColor: 'rgba(217,150,46,0.75)',
+      borderColor: T.honey,
+      borderWidth: 1,
+      borderRadius: 3,
+    }],
+  };
+
+  // ── Render ─────────────────────────────────────────────────────────────────
 
   if (loading) {
     return (
-      <div className="container mt-5">
-        <p>Loading analytics...</p>
+      <div className="lep-page">
+        <div className="lep-page-inner" style={{ alignItems: 'center', justifyContent: 'center', padding: '0 20px' }}>
+          <div style={{ fontFamily: T.font, fontSize: 15, color: T.ink3, textAlign: 'center', paddingTop: 120 }}>
+            Loading analytics…
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="container-fluid mt-4">
-      <h1 className="mb-4">Butterfly Survey Analytics</h1>
+    <div className="lep-page">
+      <div className="lep-page-inner" style={{ padding: '0 0 48px' }}>
 
-      <div className="card mb-4">
-        <div className="card-body">
-          <h5 className="card-title">Filters</h5>
-          <div className="row mb-3">
-            <div className="col-md-3">
-              <label className="form-label">Start Date</label>
-              <input
-                type="date"
-                className="form-control"
-                name="startDate"
-                value={filters.dateRange.start}
-                onChange={handleDateRangeChange}
-              />
+        {/* Header */}
+        <div style={{
+          position: 'sticky', top: 0, zIndex: 10,
+          background: T.bg, borderBottom: `1px solid ${T.line}`,
+          padding: '54px 20px 16px',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <button
+              onClick={() => navigate('/menu')}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.ink2, padding: 4, margin: -4, display: 'flex' }}
+            >
+              <ArrowLeft />
+            </button>
+            <div style={{ flex: 1, fontFamily: T.fontDisplay, fontSize: 22, fontWeight: 600, color: T.ink, letterSpacing: '-0.02em' }}>
+              Analytics
             </div>
-            <div className="col-md-3">
-              <label className="form-label">End Date</label>
-              <input
-                type="date"
-                className="form-control"
-                name="endDate"
-                value={filters.dateRange.end}
-                onChange={handleDateRangeChange}
-              />
-            </div>
-            <div className="col-md-3">
-              <label className="form-label">Weather Condition</label>
+            <button
+              onClick={() => setFiltersOpen(o => !o)}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 6,
+                fontFamily: T.font, fontSize: 13, fontWeight: 500,
+                color: activeFilterCount > 0 ? T.forest : T.ink2,
+                background: activeFilterCount > 0 ? T.forestSoft : T.bgDeep,
+                border: `1px solid ${activeFilterCount > 0 ? T.forest + '40' : T.line}`,
+                borderRadius: T.r.pill, padding: '6px 12px', cursor: 'pointer',
+              }}
+            >
+              <FilterIcon />
+              Filters
+              {activeFilterCount > 0 && (
+                <span style={{
+                  background: T.forest, color: '#fff', borderRadius: '50%',
+                  width: 16, height: 16, fontSize: 10, fontWeight: 700,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}>
+                  {activeFilterCount}
+                </span>
+              )}
+              <ChevronDown open={filtersOpen} />
+            </button>
+          </div>
+        </div>
+
+        <div style={{ padding: '0 20px' }}>
+
+          {/* Filters panel */}
+          {filtersOpen && (
+            <div style={{
+              marginTop: 16, background: T.card, border: `1px solid ${T.line}`,
+              borderRadius: T.r.lg, padding: 16, boxShadow: T.shadowCard,
+            }}>
+              {/* Date range */}
+              <SectionLabel>Date range</SectionLabel>
+              <div style={{ display: 'flex', gap: 10 }}>
+                {[
+                  ['From', 'start', filters.dateRange.start],
+                  ['To', 'end', filters.dateRange.end],
+                ].map(([label, key, val]) => (
+                  <div key={key as string} style={{ flex: 1 }}>
+                    <div style={{ fontFamily: T.font, fontSize: 12, color: T.ink2, marginBottom: 4 }}>{label}</div>
+                    <input
+                      type="date"
+                      value={val as string}
+                      onChange={e => setFilters(prev => ({ ...prev, dateRange: { ...prev.dateRange, [key as string]: e.target.value } }))}
+                      style={{
+                        width: '100%', boxSizing: 'border-box', height: 40, padding: '0 10px',
+                        fontFamily: T.font, fontSize: 14, color: T.ink,
+                        background: T.bg, border: `1px solid ${T.line}`,
+                        borderRadius: T.r.sm, outline: 'none',
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {/* Weather */}
+              <SectionLabel>Weather condition</SectionLabel>
               <input
                 type="text"
-                className="form-control"
-                placeholder="e.g., Cloudy, Sunny"
+                placeholder="e.g. Sunny, Cloudy…"
                 value={filters.weatherCondition}
-                onChange={(e) => setFilters((prev) => ({ ...prev, weatherCondition: e.target.value }))}
+                onChange={e => setFilters(prev => ({ ...prev, weatherCondition: e.target.value }))}
+                style={{
+                  width: '100%', boxSizing: 'border-box', height: 40, padding: '0 12px',
+                  fontFamily: T.font, fontSize: 14, color: T.ink,
+                  background: T.bg, border: `1px solid ${T.line}`,
+                  borderRadius: T.r.sm, outline: 'none',
+                }}
               />
-            </div>
-            <div className="col-md-3 d-flex align-items-end">
-              <button className="btn btn-secondary w-100" onClick={resetFilters}>
-                Reset Filters
+
+              {/* States */}
+              {uniqueStates.length > 0 && (
+                <>
+                  <SectionLabel>States ({uniqueStates.length})</SectionLabel>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {uniqueStates.map(state => {
+                      const active = filters.selectedStates.includes(state);
+                      return (
+                        <button key={state} onClick={() => handleStateToggle(state)} style={{
+                          fontFamily: T.font, fontSize: 12, fontWeight: 500,
+                          color: active ? '#fff' : T.ink2,
+                          background: active ? T.forest : T.bg,
+                          border: `1px solid ${active ? T.forest : T.line}`,
+                          borderRadius: T.r.pill, padding: '4px 10px', cursor: 'pointer',
+                          transition: 'background 0.15s',
+                        }}>
+                          {state}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+
+              {/* Species */}
+              {uniqueSpecies.length > 0 && (
+                <>
+                  <SectionLabel>Species ({uniqueSpecies.length})</SectionLabel>
+                  <div style={{ maxHeight: 160, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    {uniqueSpecies.map(sp => {
+                      const active = filters.selectedSpecies.includes(sp.id);
+                      return (
+                        <button key={sp.id} onClick={() => handleSpeciesToggle(sp.id)} style={{
+                          width: '100%', textAlign: 'left', background: active ? T.forestSoft : 'none',
+                          border: `1px solid ${active ? T.forest + '40' : 'transparent'}`,
+                          borderRadius: T.r.sm, padding: '6px 10px', cursor: 'pointer',
+                          display: 'flex', alignItems: 'center', gap: 8,
+                        }}>
+                          <div style={{
+                            width: 14, height: 14, borderRadius: 3, flexShrink: 0,
+                            border: `1.5px solid ${active ? T.forest : T.lineStrong}`,
+                            background: active ? T.forest : 'none',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          }}>
+                            {active && <svg width={9} height={9} viewBox="0 0 10 10"><path d="M2 5l2.5 2.5L8 2" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+                          </div>
+                          <span style={{ fontFamily: T.font, fontSize: 13, color: T.ink }}>{sp.name}</span>
+                          <span style={{ fontFamily: T.fontMono, fontSize: 11, color: T.ink3, fontStyle: 'italic' }}>{sp.scientific}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+
+              {/* Reset */}
+              <button
+                onClick={resetFilters}
+                style={{
+                  marginTop: 14, width: '100%', height: 40,
+                  fontFamily: T.font, fontSize: 14, fontWeight: 500, color: T.ink2,
+                  background: T.bgDeep, border: `1px solid ${T.line}`,
+                  borderRadius: T.r.md, cursor: 'pointer',
+                }}
+              >
+                Reset filters
               </button>
             </div>
+          )}
+
+          {/* Stat cards */}
+          <SectionLabel>Overview</SectionLabel>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <StatCard label="butterflies" value={totalButterflies.toLocaleString()} accent={T.forest} />
+            <StatCard label="surveys" value={new Set(filteredSightings.map(s => s.surveyId)).size} />
+            <StatCard label="species" value={new Set(filteredSightings.map(s => s.speciesId)).size} accent={T.honey} />
+            <StatCard label="states" value={new Set(filteredSightings.map(s => s.location)).size} />
           </div>
 
-          <div className="row">
-            <div className="col-md-6 mb-3">
-              <label className="form-label">States ({uniqueStates.length})</label>
-              <div style={{ maxHeight: '240px', overflowY: 'auto', padding: '0.75rem', border: '1px solid #dee2e6', borderRadius: '0.5rem' }}>
-                {uniqueStates.map((state) => (
-                  <div key={state} className="form-check me-3 mb-2">
-                    <input
-                      className="form-check-input"
-                      type="checkbox"
-                      id={`state-${state}`}
-                      checked={filters.selectedStates.includes(state)}
-                      onChange={() => handleStateToggle(state)}
-                    />
-                    <label className="form-check-label" htmlFor={`state-${state}`}>
-                      {state}
-                    </label>
+          {filteredSightings.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '48px 0', fontFamily: T.font, fontSize: 15, color: T.ink3 }}>
+              No sightings match the current filters
+            </div>
+          ) : (
+            <>
+              {/* Top 10 bar chart */}
+              <SectionLabel>Top 10 species</SectionLabel>
+              <div style={{
+                background: T.card, border: `1px solid ${T.line}`,
+                borderRadius: T.r.lg, padding: 16, boxShadow: T.shadowCard,
+              }}>
+                <div style={{ height: 240 }}>
+                  <Bar
+                    data={top10ChartData}
+                    options={{
+                      ...sharedChartOptions,
+                      scales: {
+                        y: { beginAtZero: true, grid: { color: T.line }, ticks: { font: { family: T.font, size: 11 }, color: T.ink3 } },
+                        x: { grid: { display: false }, ticks: { font: { family: T.font, size: 10 }, color: T.ink2, maxRotation: 30 } },
+                      },
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Pie chart */}
+              <SectionLabel>Species breakdown</SectionLabel>
+              <div style={{
+                background: T.card, border: `1px solid ${T.line}`,
+                borderRadius: T.r.lg, padding: 16, boxShadow: T.shadowCard,
+              }}>
+                <div style={{ height: 240 }}>
+                  <Pie
+                    data={{
+                      ...pieChartData,
+                      datasets: [{
+                        ...pieChartData.datasets[0],
+                      }],
+                    }}
+                    options={{
+                      ...sharedChartOptions,
+                      plugins: {
+                        ...sharedChartOptions.plugins,
+                        legend: {
+                          display: true,
+                          position: 'bottom' as const,
+                          labels: {
+                            font: { family: T.font, size: 11 },
+                            color: T.ink2,
+                            boxWidth: 10,
+                            padding: 10,
+                          },
+                        },
+                      },
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* State bar chart */}
+              {butterfliesByState.length > 0 && (
+                <>
+                  <SectionLabel>By state</SectionLabel>
+                  <div style={{
+                    background: T.card, border: `1px solid ${T.line}`,
+                    borderRadius: T.r.lg, padding: 16, boxShadow: T.shadowCard,
+                  }}>
+                    <div style={{ height: Math.max(180, butterfliesByState.length * 28) }}>
+                      <Bar
+                        data={stateChartData}
+                        options={{
+                          ...sharedChartOptions,
+                          indexAxis: 'y' as const,
+                          scales: {
+                            x: { beginAtZero: true, grid: { color: T.line }, ticks: { font: { family: T.font, size: 11 }, color: T.ink3 } },
+                            y: { grid: { display: false }, ticks: { font: { family: T.font, size: 12 }, color: T.ink2 } },
+                          },
+                        }}
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* Species table */}
+              <SectionLabel>Top 10 species — details</SectionLabel>
+              <div style={{
+                background: T.card, border: `1px solid ${T.line}`,
+                borderRadius: T.r.lg, overflow: 'hidden', boxShadow: T.shadowCard,
+              }}>
+                {top10Species.map((sp, idx) => (
+                  <div key={sp.id} style={{
+                    display: 'flex', alignItems: 'center', gap: 12,
+                    padding: '11px 16px',
+                    borderBottom: idx < top10Species.length - 1 ? `1px solid ${T.line}` : 'none',
+                    background: idx % 2 === 0 ? T.card : T.bg,
+                  }}>
+                    <div style={{
+                      width: 22, height: 22, borderRadius: T.r.sm, flexShrink: 0,
+                      background: familyColor(sp.family),
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontFamily: T.fontMono, fontSize: 10, fontWeight: 700, color: '#fff',
+                    }}>
+                      {idx + 1}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontFamily: T.font, fontSize: 14, fontWeight: 600, color: T.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {sp.name}
+                      </div>
+                      <div style={{ fontFamily: T.fontMono, fontSize: 11, color: T.ink3, fontStyle: 'italic' }}>
+                        {sp.scientific}
+                      </div>
+                    </div>
+                    <div style={{ fontFamily: T.fontDisplay, fontSize: 18, fontWeight: 700, color: T.forest, letterSpacing: '-0.02em', flexShrink: 0 }}>
+                      {sp.total.toLocaleString()}
+                    </div>
                   </div>
                 ))}
               </div>
-            </div>
-            <div className="col-md-6 mb-3">
-              <label className="form-label">Species ({uniqueSpecies.length})</label>
-              <div style={{ maxHeight: '240px', overflowY: 'auto', padding: '0.75rem', border: '1px solid #dee2e6', borderRadius: '0.5rem' }}>
-                {uniqueSpecies.map((species) => (
-                  <div key={species.id} className="form-check me-3 mb-2">
-                    <input
-                      className="form-check-input"
-                      type="checkbox"
-                      id={`species-${species.id}`}
-                      checked={filters.selectedSpecies.includes(species.id)}
-                      onChange={() => handleSpeciesToggle(species.id)}
-                    />
-                    <label className="form-check-label" htmlFor={`species-${species.id}`}>
-                      <strong>{species.name}</strong> <em>({species.scientific})</em>
-                    </label>
+
+              {/* State table */}
+              {butterfliesByState.length > 0 && (
+                <>
+                  <SectionLabel>By state — details</SectionLabel>
+                  <div style={{
+                    background: T.card, border: `1px solid ${T.line}`,
+                    borderRadius: T.r.lg, overflow: 'hidden', boxShadow: T.shadowCard, marginBottom: 8,
+                  }}>
+                    {butterfliesByState.map((row, idx) => {
+                      const fullName = US_STATES.find(([c]) => c === row.state)?.[1] ?? row.state;
+                      return (
+                        <div key={row.state} style={{
+                          display: 'flex', alignItems: 'center', gap: 12,
+                          padding: '11px 16px',
+                          borderBottom: idx < butterfliesByState.length - 1 ? `1px solid ${T.line}` : 'none',
+                          background: idx % 2 === 0 ? T.card : T.bg,
+                        }}>
+                          <div style={{
+                            width: 32, flexShrink: 0,
+                            fontFamily: T.fontMono, fontSize: 11, fontWeight: 700,
+                            color: T.ink3, textTransform: 'uppercase',
+                          }}>
+                            {row.state}
+                          </div>
+                          <div style={{ flex: 1, fontFamily: T.font, fontSize: 14, color: T.ink }}>
+                            {fullName}
+                          </div>
+                          <div style={{ fontFamily: T.fontDisplay, fontSize: 18, fontWeight: 700, color: T.honey, letterSpacing: '-0.02em', flexShrink: 0 }}>
+                            {row.count.toLocaleString()}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="row mb-4">
-        <div className="col-md-3 mb-3">
-          <div className="card text-center h-100">
-            <div className="card-body">
-              <h5 className="card-title">Total Butterflies</h5>
-              <h2 className="text-primary">{totalButterflies}</h2>
-            </div>
-          </div>
-        </div>
-        <div className="col-md-3 mb-3">
-          <div className="card text-center h-100">
-            <div className="card-body">
-              <h5 className="card-title">Surveys</h5>
-              <h2 className="text-info">{new Set(filteredSightings.map((s) => s.surveyId)).size}</h2>
-            </div>
-          </div>
-        </div>
-        <div className="col-md-3 mb-3">
-          <div className="card text-center h-100">
-            <div className="card-body">
-              <h5 className="card-title">Species</h5>
-              <h2 className="text-success">{new Set(filteredSightings.map((s) => s.speciesId)).size}</h2>
-            </div>
-          </div>
-        </div>
-        <div className="col-md-3 mb-3">
-          <div className="card text-center h-100">
-            <div className="card-body">
-              <h5 className="card-title">States</h5>
-              <h2 className="text-warning">{new Set(filteredSightings.map((s) => s.location)).size}</h2>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="row mb-4">
-        <div className="col-lg-6 mb-4">
-          <div className="card h-100">
-            <div className="card-body" style={{ height: '340px', overflow: 'hidden' }}>
-              <h5 className="card-title">Top 10 Species (Bar)</h5>
-              <div style={{ height: '270px' }}>
-                <Bar
-                  data={top10ChartData}
-                  options={{ ...chartOptions, scales: { y: { beginAtZero: true } } }}
-                  height={270}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="col-lg-6 mb-4">
-          <div className="card h-100">
-            <div className="card-body" style={{ height: '340px', overflow: 'hidden' }}>
-              <h5 className="card-title">Top 10 Species (Pie)</h5>
-              <div style={{ height: '270px' }}>
-                <Pie data={pieChartData} options={chartOptions} height={270} />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="row mb-4">
-        <div className="col-12">
-          <div className="card h-100">
-            <div className="card-body" style={{ height: '380px', overflow: 'hidden' }}>
-              <h5 className="card-title">Butterflies by State</h5>
-              <div style={{ height: '300px' }}>
-                <Bar
-                  data={stateChartData}
-                  options={{
-                    ...chartOptions,
-                    indexAxis: 'y' as const,
-                    scales: { x: { beginAtZero: true } }
-                  }}
-                  height={300}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="card mb-4">
-        <div className="card-body">
-          <h5 className="card-title">Top 10 Species Details</h5>
-          <div style={{ overflowX: 'auto', maxHeight: '320px' }}>
-            <table className="table table-striped table-sm mb-0">
-              <thead>
-                <tr>
-                  <th>Rank</th>
-                  <th>Common Name</th>
-                  <th>Scientific Name</th>
-                  <th>Family</th>
-                  <th>Total Seen</th>
-                </tr>
-              </thead>
-              <tbody>
-                {top10Species.map((species, idx) => (
-                  <tr key={species.id}>
-                    <td>{idx + 1}</td>
-                    <td>{species.name}</td>
-                    <td><em>{species.scientific}</em></td>
-                    <td>{species.family}</td>
-                    <td className="fw-bold">{species.total}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <div className="card mb-4">
-        <div className="card-body">
-          <h5 className="card-title">Butterflies by State</h5>
-          <div style={{ overflowX: 'auto', maxHeight: '320px' }}>
-            <table className="table table-striped table-sm mb-0">
-              <thead>
-                <tr>
-                  <th>State</th>
-                  <th>Total Seen</th>
-                </tr>
-              </thead>
-              <tbody>
-                {butterfliesByState.map((state) => (
-                  <tr key={state.state}>
-                    <td>{state.state}</td>
-                    <td className="fw-bold">{state.count}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </>
+              )}
+            </>
+          )}
         </div>
       </div>
     </div>

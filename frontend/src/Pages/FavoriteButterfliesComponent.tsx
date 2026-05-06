@@ -1,525 +1,567 @@
-import "../App.css";
+import React, { useEffect, useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Butterfly from '../Classes/Butterfly.tsx';
+import ButterflyFamily from '../Classes/ButterflyFamily.tsx';
+import ButterflySubfamily from '../Classes/ButterflySubfamily.tsx';
+import { T, US_STATES, familyColor } from '../tokens';
 
-import "bootstrap/dist/css/bootstrap.min.css";
-import "bootstrap/dist/js/bootstrap.bundle.min";
-import React, { JSX, useEffect, useState } from "react";
+// ─── Icons ────────────────────────────────────────────────────────────────────
 
-import Butterfly from "../Classes/Butterfly.tsx"
-import ButterflyFamily from "../Classes/ButterflyFamily.tsx";
-import ButterflySubfamily from "../Classes/ButterflySubfamily.tsx";
-import { useLocation, useNavigate } from "react-router-dom";
+const ArrowLeft = () => (
+  <svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+    <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
 
-enum Filter {
-    SPECIES_COMMON = 0,
-    SPECIES_SCIENTIFIC = 1,
-    FAMILY_COMMON = 2,
-    FAMILY_SCIENTIFIC = 3,
-    FAVORITES_COMMON = 4,
-    FAVORITES_SCIENTIFIC = 5
+const HeartIcon = ({ filled }: { filled: boolean }) => (
+  <svg width={20} height={20} viewBox="0 0 24 24" fill={filled ? '#A8462B' : 'none'}>
+    <path
+      d="M12 21C12 21 3 14 3 8a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 13-9 13z"
+      stroke={filled ? '#A8462B' : '#9A9587'}
+      strokeWidth="1.8"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+const ChevronDown = ({ open }: { open: boolean }) => (
+  <svg width={16} height={16} viewBox="0 0 24 24" fill="none"
+    style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>
+    <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+const SearchIcon = () => (
+  <svg width={16} height={16} viewBox="0 0 24 24" fill="none">
+    <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" />
+    <path d="M16.5 16.5l4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
+
+const CheckIcon = () => (
+  <svg width={14} height={14} viewBox="0 0 24 24" fill="none">
+    <path d="M5 12l5 5L19 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+type ViewMode = 'all' | 'favorites';
+type GroupMode = 'flat' | 'family';
+type NameMode = 'common' | 'scientific';
+
+// ─── Species row ──────────────────────────────────────────────────────────────
+
+function SpeciesRow({
+  butterfly,
+  isFavorite,
+  onToggle,
+}: {
+  butterfly: Butterfly;
+  isFavorite: boolean;
+  onToggle: (id: number) => void;
+}) {
+  const displayName = butterfly.commonName || butterfly.scientificName;
+  const sciName = butterfly.scientificName !== 'Unknown' ? butterfly.scientificName : null;
+  const fColor = familyColor(butterfly.commonFamilyName || butterfly.scientificFamilyName || '');
+
+  return (
+    <div style={{
+      display: 'flex', alignItems: 'center', gap: 12,
+      padding: '10px 16px',
+      borderBottom: `1px solid ${T.line}`,
+    }}>
+      <div style={{
+        width: 10, height: 10, borderRadius: '50%',
+        background: fColor, flexShrink: 0,
+      }} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{
+          fontFamily: T.font, fontSize: 14, fontWeight: 500, color: T.ink,
+          whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+        }}>
+          {displayName}
+        </div>
+        {sciName && (
+          <div style={{
+            fontFamily: T.fontMono, fontSize: 11, color: T.ink3,
+            fontStyle: 'italic', marginTop: 1,
+          }}>
+            {sciName}
+          </div>
+        )}
+      </div>
+      <button
+        onClick={() => onToggle(butterfly.id)}
+        style={{
+          background: 'none', border: 'none', cursor: 'pointer',
+          padding: 4, flexShrink: 0, display: 'flex', alignItems: 'center',
+        }}
+      >
+        <HeartIcon filled={isFavorite} />
+      </button>
+    </div>
+  );
 }
+
+// ─── Family section ───────────────────────────────────────────────────────────
+
+function FamilySection({
+  family,
+  favorites,
+  onToggle,
+}: {
+  family: ButterflyFamily;
+  favorites: Map<number, boolean>;
+  onToggle: (id: number) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const fColor = familyColor(family.commonName || family.scientificName);
+
+  const allSpecies = family.subfamilyList.flatMap(sf => sf.speciesList);
+  const favCount = allSpecies.filter(b => favorites.get(b.id)).length;
+
+  return (
+    <div style={{ marginBottom: 6 }}>
+      <button
+        onClick={() => setOpen(o => !o)}
+        style={{
+          width: '100%', textAlign: 'left', background: T.card,
+          border: `1px solid ${T.line}`, borderRadius: open ? `${T.r.md}px ${T.r.md}px 0 0` : T.r.md,
+          padding: '12px 16px', cursor: 'pointer',
+          display: 'flex', alignItems: 'center', gap: 10,
+          boxShadow: T.shadowCard,
+        }}
+      >
+        <div style={{
+          width: 32, height: 32, borderRadius: T.r.sm, flexShrink: 0,
+          background: fColor,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>
+          <HeartIcon filled={false} />
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontFamily: T.font, fontSize: 15, fontWeight: 600, color: T.ink }}>
+            {family.commonName}
+          </div>
+          <div style={{ fontFamily: T.fontMono, fontSize: 11, color: T.ink3, fontStyle: 'italic' }}>
+            {family.scientificName}
+          </div>
+        </div>
+        {favCount > 0 && (
+          <div style={{
+            fontFamily: T.font, fontSize: 11, fontWeight: 600,
+            color: T.rust, background: '#FAE8E5',
+            borderRadius: T.r.pill, padding: '2px 8px',
+          }}>
+            {favCount} ♥
+          </div>
+        )}
+        <span style={{ color: T.ink3 }}><ChevronDown open={open} /></span>
+      </button>
+
+      {open && (
+        <div style={{
+          border: `1px solid ${T.line}`, borderTop: 'none',
+          borderRadius: `0 0 ${T.r.md}px ${T.r.md}px`,
+          overflow: 'hidden', background: T.card,
+          boxShadow: T.shadowCard,
+        }}>
+          {family.subfamilyList.map(sf => (
+            <SubfamilySection key={sf.scientificName} subfamily={sf} favorites={favorites} onToggle={onToggle} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SubfamilySection({
+  subfamily,
+  favorites,
+  onToggle,
+}: {
+  subfamily: ButterflySubfamily;
+  favorites: Map<number, boolean>;
+  onToggle: (id: number) => void;
+}) {
+  const [open, setOpen] = useState(false);
+
+  if (subfamily.speciesList.length === 0) return null;
+
+  return (
+    <div>
+      <button
+        onClick={() => setOpen(o => !o)}
+        style={{
+          width: '100%', textAlign: 'left', background: T.bgDeep,
+          border: 'none', borderBottom: `1px solid ${T.line}`,
+          padding: '8px 16px 8px 20px', cursor: 'pointer',
+          display: 'flex', alignItems: 'center', gap: 8,
+        }}
+      >
+        <span style={{ fontFamily: T.font, fontSize: 13, fontWeight: 600, color: T.ink2 }}>
+          {subfamily.commonName}
+        </span>
+        <span style={{ fontFamily: T.fontMono, fontSize: 11, color: T.ink3, fontStyle: 'italic' }}>
+          {subfamily.scientificName}
+        </span>
+        <span style={{ marginLeft: 'auto', color: T.ink3 }}><ChevronDown open={open} /></span>
+      </button>
+
+      {open && subfamily.speciesList.map(b => (
+        <SpeciesRow
+          key={b.id}
+          butterfly={b}
+          isFavorite={!!favorites.get(b.id)}
+          onToggle={onToggle}
+        />
+      ))}
+    </div>
+  );
+}
+
+// ─── Main page ────────────────────────────────────────────────────────────────
 
 const FavoriteButterflies = () => {
-    const [userId, setUserId] = useState<number>();
+  const navigate = useNavigate();
 
-    const navigate = useNavigate();
+  const [userId, setUserId] = useState<number>();
+  const [butterflies, setButterflies] = useState<Butterfly[]>([]);
+  const [butterflyFamilies, setButterflyFamilies] = useState<ButterflyFamily[]>([]);
 
-    const [butterflies, setButterflies] = useState<Array<Butterfly>>([]);
-    const [butterflyFamilies, setButterflyFamilies] = useState<Array<ButterflyFamily>>([]);
+  const [prevFavorites, setPrevFavorites] = useState<Map<number, boolean>>(new Map());
+  const [favorites, setFavorites] = useState<Map<number, boolean>>(new Map());
+  const [addFavorites, setAddFavorites] = useState<number[]>([]);
+  const [removeFavorites, setRemoveFavorites] = useState<number[]>([]);
 
-    const [prevFavoriteButterflies, setPrevFavoriteButterflies] = useState<Map<number, boolean>>(new Map<number, boolean>());
-    const [favoriteButterflies, setFavoriteButterflies] = useState<Map<number, boolean>>(new Map<number, boolean>());
-    const [addFavorites, setAddFavorites] = useState<Array<number>>([]);
-    const [removeFavorites, setRemoveFavorites] = useState<Array<number>>([]);
+  const [view, setView] = useState<ViewMode>('all');
+  const [group, setGroup] = useState<GroupMode>('flat');
+  const [nameMode] = useState<NameMode>('common');
+  const [search, setSearch] = useState('');
+  const [stateFilter, setStateFilter] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
 
-    const [filter, setFilter] = useState<Filter>(Filter.SPECIES_COMMON);
-    const [search, setSearch] = useState("");
-    const [stateLocation, setStateLocation] = useState("");
+  // ── Data loading ────────────────────────────────────────────────────────────
 
-    const [butterflyInputs, setButterflyInputs] = useState<Array<JSX.Element>>([]);
+  const fetchButterflies = (uid: number) => {
+    fetch('api/butterflies')
+      .then(r => r.json())
+      .then((data: any[]) => {
+        const list = data.map(d => new Butterfly(
+          d.id, d.commonName, d.scientificName,
+          d.commonFamilyName, d.scientificFamilyName,
+          d.commonSubfamilyName, d.scientificSubfamilyName, d.states,
+        ));
+        const favMap = new Map<number, boolean>();
+        list.forEach(b => favMap.set(b.id, false));
+        setButterflies(list);
+        fetchFavorites(favMap, uid);
+      })
+      .catch(err => console.error('Error fetching butterflies:', err));
+  };
 
-    const fetchButterflies = (userId: number) => {
-        fetch(`api/butterflies`)
-            .then((response) => response.json())
-            .then((data) => {
-                let addedButterflies: Array<Butterfly> = [];
-                let favorites: Map<number, boolean> = new Map<number, boolean>(); 
-                let dataLen = data.length;
-                for(let i = 0; i < dataLen; i++) {
-                    addedButterflies.push(new Butterfly(data[i].id, data[i].commonName, data[i].scientificName, data[i].commonFamilyName, data[i].scientificFamilyName, data[i].commonSubfamilyName, data[i].scientificSubfamilyName, data[i].states));
-                    favorites.set(data[i].id, false);
-                }
-                setButterflies(addedButterflies);
-                fetchFavorites(favorites, userId);
-            })
-            .catch((error) => {
-                console.error("Error fetching butterflies:", error);
-                alert("Error fetching butterflies: " + error.message); // Display alert if there's an error
-            });
+  const fetchFavorites = (base: Map<number, boolean>, uid: number) => {
+    fetch(`api/butterflies/favorites/${uid}`)
+      .then(r => r.json())
+      .then((data: any[]) => {
+        const favMap = new Map(base);
+        data.forEach(d => favMap.set(d.butterfly.id, true));
+        setFavorites(favMap);
+        setPrevFavorites(favMap);
+      })
+      .catch(err => console.error('Error fetching favorites:', err));
+  };
+
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    if (user?.userId) {
+      setUserId(user.userId);
+      fetchButterflies(user.userId);
+    } else {
+      navigate('/');
     }
+  }, []);
 
-    const fetchFavorites = (favoritesMap: Map<number, boolean>, userId: number) => {
-        fetch(`api/butterflies/favorites/${userId}`)
-            .then((response) => response.json())
-            .then((data) => {
-                let favorites: Map<number, boolean> = new Map(favoritesMap);
-                let dataLen = data.length;
-                for(let i = 0; i < dataLen; i++) {
-                    favorites.set(data[i].butterfly.id, true);
-                }
-                setFavoriteButterflies(favorites);
-                setPrevFavoriteButterflies(favorites);
-            })
-            .catch((error) => {
-                console.error("Error fetching favorite butterflies:", error);
-                alert("Error fetching favorite butterflies: " + error.message); // Display alert if there's an error
-            });
+  // Build family tree once butterflies load
+  useEffect(() => {
+    if (butterflies.length === 0) return;
+    const families: ButterflyFamily[] = [];
+    butterflies.forEach(b => {
+      let fam = families.find(f => f.scientificName === b.scientificFamilyName);
+      if (!fam) { fam = new ButterflyFamily(b.commonFamilyName, b.scientificFamilyName); families.push(fam); }
+      let sf = fam.subfamilyList.find(s => s.scientificName === b.scientificSubfamilyName);
+      if (!sf) { sf = new ButterflySubfamily(b.commonSubfamilyName, b.scientificSubfamilyName); fam.subfamilyList.push(sf); }
+      sf.speciesList.push(b);
+    });
+    setButterflyFamilies(families);
+  }, [butterflies]);
+
+  // ── Filtering ────────────────────────────────────────────────────────────────
+
+  const q = search.trim().toLowerCase();
+
+  const matchesButterfly = (b: Butterfly) => {
+    if (stateFilter && !(b.states || '').includes(stateFilter)) return false;
+    if (view === 'favorites' && !favorites.get(b.id)) return false;
+    if (q) {
+      const name = nameMode === 'common' ? b.commonName : b.scientificName;
+      if (!name.toLowerCase().includes(q)) return false;
     }
+    return true;
+  };
 
-    const mapButterfliesToFamilies = () => {
-        let butterfliesLen = butterflies.length;
-        let modifyFamilies = new Array<ButterflyFamily>
+  const filteredFlat = useMemo(() =>
+    butterflies.filter(matchesButterfly),
+    [butterflies, view, favorites, stateFilter, search, nameMode]
+  );
 
-        for(let i = 0; i < butterfliesLen; i++) {
-            let curButterfly = butterflies[i];
-            let curFamily = null;
-            for(let j = 0; j < modifyFamilies.length; j++) {
-                if(curButterfly.scientificFamilyName === modifyFamilies[j].scientificName) {
-                    curFamily = modifyFamilies[j];
-                    break;
-                }
-            }
-            if(!curFamily) {
-                curFamily = new ButterflyFamily(curButterfly.commonFamilyName, curButterfly.scientificFamilyName)
-                modifyFamilies.push(curFamily);
-            }
-            let curSubfamily = null;
-            for(let k = 0; k < curFamily.subfamilyList.length; k++) {
-                if(curButterfly.scientificSubfamilyName === curFamily.subfamilyList[k].scientificName) {
-                    curSubfamily = curFamily.subfamilyList[k];
-                    break;
-                }
-            }
-            if(!curSubfamily) {
-                curSubfamily = new ButterflySubfamily(curButterfly.commonSubfamilyName, curButterfly.scientificSubfamilyName);
-                curFamily.subfamilyList.push(curSubfamily);
-            }
-            curSubfamily.speciesList.push(curButterfly);
-        }
-        setButterflyFamilies(modifyFamilies);
+  const filteredFamilies = useMemo(() => {
+    if (group !== 'family') return [];
+    return butterflyFamilies
+      .map(fam => {
+        const subfamilies = fam.subfamilyList
+          .map(sf => {
+            const species = sf.speciesList.filter(matchesButterfly);
+            return { ...sf, speciesList: species };
+          })
+          .filter(sf => sf.speciesList.length > 0);
+        return { ...fam, subfamilyList: subfamilies };
+      })
+      .filter(fam => fam.subfamilyList.length > 0);
+  }, [butterflyFamilies, view, favorites, stateFilter, search, nameMode, group]);
+
+  // ── Favorite toggle ──────────────────────────────────────────────────────────
+
+  const toggleFavorite = (id: number) => {
+    const wasFav = !!favorites.get(id);
+    setFavorites(prev => new Map(prev).set(id, !wasFav));
+    if (wasFav) {
+      setRemoveFavorites(prev => [...prev.filter(x => x !== id), id]);
+      setAddFavorites(prev => prev.filter(x => x !== id));
+    } else {
+      setAddFavorites(prev => [...prev.filter(x => x !== id), id]);
+      setRemoveFavorites(prev => prev.filter(x => x !== id));
     }
+  };
 
-    const addButterflySpeciesFavorite = () => {
-        const speciesInput = (species: Butterfly, family: string, subfamily: string) => {
-            const favoriteButton = (id: number) => {
-                if(favoriteButterflies.get(id) == false) {
-                    return <button className="btn btn-favorite" onClick={(e) => toggleFavoriteButterfly(e, id)}>Favorite</button>
-                } else {
-                    return <button className="btn btn-secondary" onClick={(e) => toggleFavoriteButterfly(e, id)}>Unfavorite</button>
-                }
-            }
-            
-            let label;
-            let text;
-            let favButton = favoriteButton(species.id);
-            if(species.scientificName == "Unknown") {
-                if(species.scientificSubfamilyName == "Unknown") {
-                    label = "Unknown" + species.scientificFamilyName.replace(/\s+/g, '-');
-                    text = species.scientificFamilyName;
-                } else {
-                    label = "Unknown" + species.scientificSubfamilyName.replace(/\s+/g, '-');
-                    text = species.scientificSubfamilyName;
-                }
-                
-            } else {
-                label = species.scientificName.replace(/\s+/g, '-');
-                text = species.scientificName;
-            }
+  // ── Save ─────────────────────────────────────────────────────────────────────
 
-            if(stateLocation == "" || species.states.includes(stateLocation)) {
-                if(filter == Filter.FAMILY_COMMON || filter == Filter.FAMILY_SCIENTIFIC) {
-                    return(
-                        <div id={label + "Card"} className={"collapse " + family + "-" + subfamily + "-species species-card text-center card"}>
-                            <div className="card-body">
-                                <div className="row">
-                                    <div className="card-title">{species.commonName}</div>
-                                    <div className="card-subtitle"><i>{text}</i></div>
-                                    {favButton}
-                                </div>
-                            </div>
-                        </div>
-                    );
-                } else {
-                    return(
-                        <div id={label + "Card"} className={"text-center card"}>
-                            <div className="card-body">
-                                <div className="row">
-                                    <div className="card-title">{species.commonName}</div>
-                                    <div className="card-subtitle"><i>{text}</i></div>
-                                    {favButton}
-                                </div>
-                            </div>
-                        </div>
-                    );
-                }
-            } else {
-                return(null);
-            }
-        }
-        
-        const subfamilyDropdown = (subfamily: ButterflySubfamily, family: string) => {
-            const speciesInputList: Array<JSX.Element> = [];
-
-            let controlList = "";
-            for(let species of subfamily.speciesList) {
-                let addSpeciesInput = speciesInput(species, family, subfamily.scientificName);
-                if(addSpeciesInput) { 
-                    speciesInputList.push(addSpeciesInput);
-                    controlList += species.scientificName.replace(/\s+/g, '-') + "Card ";
-                }
-            }
-
-            if(speciesInputList.length > 0) {
-                let name = subfamily.scientificName.replace(/\s+/g, '-');
-                return(
-                    <div className={"collapse " + family + "-subfamily container-fluid"}>
-                        <div id={name} className={"d-grid my-1"} aria-expanded="false">
-                            <button id={name + "-dropdown"} className={"subfamily-dropdown dropdown-toggle btn subfamily-dropdown rounded-4"} type="button" data-bs-toggle="collapse" data-bs-target={"." + family + "-" + name + "-species"} aria-controls={controlList}>{subfamily.commonName}&nbsp;<i>{subfamily.scientificName}</i></button>
-                            <div className="g-1 row row-cols-xxl-4 row-cols-md-3 row-cols-2">
-                                {speciesInputList}
-                            </div>
-                        </div>
-                    </div>
-                );
-            } else {
-                return(null)
-            }
-        }
-
-        const familyDropdown = (family: ButterflyFamily) => {
-            const subfamilyDropdownList: Array<JSX.Element> = [];
-            let controlList = "";
-            for(let subfamily of family.subfamilyList) {
-                let addSubfamilyDropdown = subfamilyDropdown(subfamily, family.scientificName);
-                if(addSubfamilyDropdown) { 
-                    subfamilyDropdownList.push(addSubfamilyDropdown);
-                    controlList += subfamily.scientificName.replace(/\s+/g, '-') + "InputGroup "
-                }
-            }
-
-            if(subfamilyDropdownList.length > 0) {
-                let name = family.scientificName.replace(/\s+/g, '-');
-                return(
-                    <div id={name} className="d-grid mb-2 container-fluid">
-                        <button id={name + "-dropdown"} className={"family-dropdown dropdown-toggle btn family-dropdown rounded-4"} type="button" data-bs-toggle="collapse" data-bs-target={"." + name + "-subfamily"} aria-controls={controlList} aria-expanded="false">{family.commonName}&nbsp;<i>{family.scientificName}</i></button>
-                        {subfamilyDropdownList}
-                    </div>
-                );
-            } else {
-                return(null)
-            }
-        }
-
-        switch(filter) {
-            case (Filter.FAMILY_COMMON): {
-                let addedFamilies: Array<JSX.Element> = []
-                for (var family of butterflyFamilies) {
-                    if(search == "" || (family.commonName.toLowerCase()).startsWith(search.toLowerCase())) {
-                        let addFamily = familyDropdown(family);
-                        if(addFamily) {
-                            addedFamilies.push(addFamily);
-                        }
-                    }
-                }   
-                setButterflyInputs(addedFamilies);
-                break;
-            }
-            case (Filter.FAMILY_SCIENTIFIC): {
-                let addedFamilies: Array<JSX.Element> = []
-                for (var family of butterflyFamilies) {
-                    if(search == "" || (family.scientificName.toLowerCase()).startsWith(search.toLowerCase())) {
-                        let addFamily = familyDropdown(family);
-                        if(addFamily) {
-                            addedFamilies.push(addFamily);
-                        }
-                    }
-                }   
-                setButterflyInputs(addedFamilies);
-                break;
-            }   
-            case (Filter.SPECIES_COMMON): { 
-                let addedSpecies: Array<JSX.Element> = []
-                for (let i = 0; i < butterflies.length; i++) {
-                    let curButterfly = butterflies[i];
-                    if(search == "" || ((curButterfly.commonName.toLowerCase()).startsWith(search.toLowerCase()))) {
-                        let addSpecies = speciesInput(curButterfly, curButterfly.scientificFamilyName, curButterfly.scientificSubfamilyName);
-                        if(addSpecies) {
-                            addedSpecies.push(addSpecies);
-                        }
-                    }
-                }
-                setButterflyInputs([<div className="g-1 row row-cols-xxl-4 row-cols-md-3 row-cols-2">{addedSpecies}</div>]);
-                break;
-            }
-            case (Filter.SPECIES_SCIENTIFIC): {
-                let addedSpecies: Array<JSX.Element> = []
-                for (let i = 0; i < butterflies.length; i++) {
-                    let curButterfly = butterflies[i];
-                    if(search == "" || ((curButterfly.scientificName.toLowerCase()).startsWith(search.toLowerCase()))) {
-                        let addSpecies = speciesInput(curButterfly, curButterfly.scientificFamilyName, curButterfly.scientificSubfamilyName);
-                        if(addSpecies) {
-                            addedSpecies.push(addSpecies);
-                        }
-                    }
-                }
-                setButterflyInputs([<div className="g-1 row row-cols-xxl-4 row-cols-md-3 row-cols-2">{addedSpecies}</div>]);
-                break;
-            }
-            case (Filter.FAVORITES_COMMON): {
-                let addedSpecies: Array<JSX.Element> = []
-                for (let i = 0; i < butterflies.length; i++) {
-                    let curButterfly = butterflies[i];
-                    if((search == "" || ((curButterfly.commonName.toLowerCase()).startsWith(search.toLowerCase()))) && favoriteButterflies.get(butterflies[i].id)) {
-                        let addSpecies = speciesInput(curButterfly, curButterfly.scientificFamilyName, curButterfly.scientificSubfamilyName);
-                        if(addSpecies) {
-                            addedSpecies.push(addSpecies);
-                        }
-                    }
-                }
-                setButterflyInputs([<div className="g-1 row row-cols-xxl-4 row-cols-md-3 row-cols-2">{addedSpecies}</div>]);
-                break;
-            }
-            case (Filter.FAVORITES_SCIENTIFIC): {
-                let addedSpecies: Array<JSX.Element> = []
-                for (let i = 0; i < butterflies.length; i++) {
-                    let curButterfly = butterflies[i];
-                    if((search == "" || ((curButterfly.scientificName.toLowerCase()).startsWith(search.toLowerCase()))) && favoriteButterflies.get(butterflies[i].id)) {
-                        let addSpecies = speciesInput(curButterfly, curButterfly.scientificFamilyName, curButterfly.scientificSubfamilyName);
-                        if(addSpecies) {
-                            addedSpecies.push(addSpecies);
-                        }
-                    }
-                }
-                setButterflyInputs([<div className="g-1 row row-cols-xxl-4 row-cols-md-3 row-cols-2">{addedSpecies}</div>]);
-                break;
-            }
-        }
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await Promise.all([
+        ...addFavorites
+          .filter(id => !prevFavorites.get(id))
+          .map(id => fetch(`api/butterflies/favorites?userId=${userId}&butterflyId=${id}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          })),
+        ...removeFavorites
+          .filter(id => prevFavorites.get(id))
+          .map(id => fetch(`api/butterflies/favorites?userId=${userId}&butterflyId=${id}`, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          })),
+      ]);
+      setSaved(true);
+      setTimeout(() => navigate('/menu'), 800);
+    } catch (err) {
+      console.error('Error saving favorites:', err);
+    } finally {
+      setSaving(false);
     }
+  };
 
-    const changeSearch = (e: React.FocusEvent<HTMLInputElement>) => {
-        let {name, value} = e.target;
-        setSearch(value);
-    }
+  const pendingChanges = addFavorites.filter(id => !prevFavorites.get(id)).length
+    + removeFavorites.filter(id => prevFavorites.get(id)).length;
 
-    const changeFilter = (e: React.FocusEvent<HTMLSelectElement>) => {
-        let {name, value} = e.target;
-        switch(value) {
-            case "0":
-                setFilter(Filter.SPECIES_COMMON);
-                break;
-            case "1":
-                setFilter(Filter.SPECIES_SCIENTIFIC);
-                break;
-            case "2":
-                setFilter(Filter.FAMILY_COMMON);
-                break;
-            case "3":
-               setFilter(Filter.FAMILY_SCIENTIFIC);
-                break;
-            case "4":
-                setFilter(Filter.FAVORITES_COMMON);
-                break;
-            case "5":
-                setFilter(Filter.FAVORITES_SCIENTIFIC);
-                break;
-            default:
-                break;
-        } 
-    }
+  const favCount = Array.from(favorites.values()).filter(Boolean).length;
 
-    const changeStateLocation = (e: React.FocusEvent<HTMLSelectElement>) => {
-        setStateLocation(e.target.value);
-    }
+  // ── Render ───────────────────────────────────────────────────────────────────
 
-    const toggleFavoriteButterfly = (e: React.MouseEvent<HTMLButtonElement>, id: number) => {
-        e.preventDefault();
+  return (
+    <div className="lep-page">
+      <form onSubmit={handleSave} style={{ display: 'contents' }}>
+        <div className="lep-page-inner" style={{ padding: '0 0 80px' }}>
 
-        const newFavorites = new Map(favoriteButterflies);
-        const isFavorited = newFavorites.get(id);
-
-        if(isFavorited) {
-            // Remove from favorites
-            newFavorites.set(id, false);
-            setRemoveFavorites(prev => [...prev, id]);
-            setAddFavorites(prev => prev.filter(fav => fav !== id));
-        } else {
-            // Add to favorites
-            newFavorites.set(id, true);
-            setAddFavorites(prev => [...prev, id]);
-            setRemoveFavorites(prev => prev.filter(rem => rem !== id));
-        }
-
-        setFavoriteButterflies(newFavorites);
-        return newFavorites;
-    }
-
-    const onSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
-        e.preventDefault();
-
-        for(let i = 0; i < addFavorites.length; i++) {
-            if(!prevFavoriteButterflies.get(addFavorites[i])) {
-                fetch(`api/butterflies/favorites?userId=${userId}&butterflyId=${addFavorites[i]}`, {
-                method: "POST",
-                headers: {
-                    "Accept": "application/x-www-form-urlencoded",
-                    "Content-Type": "application/x-www-form-urlencoded"
-                }
-                })
-                .then(response => {
-                    if(response.status != 201 && response.status != 406) {
-                        throw new Error(`POST response was not ok. \n Status:${response.status}`);
-                    }
-                    return response;
-                })
-                .catch(error => {
-                    console.error('Error adding favorite butterfly:', error);
-                    alert('Error adding favorite butterfly:'+error.message); // Display alert if there's an error
-                });
-            }
-        }
-
-        for(let i = 0; i < removeFavorites.length; i++) {
-            if(prevFavoriteButterflies.get(removeFavorites[i])) {
-                fetch(`api/butterflies/favorites?userId=${userId}&butterflyId=${removeFavorites[i]}`, {
-                method: "DELETE",
-                headers: {
-                    "Accept": "application/x-www-form-urlencoded",
-                    "Content-Type": "application/x-www-form-urlencoded"
-                }
-                })
-                .then(response => {
-                    if (response.status !== 204) {
-                        throw new Error(`DELETE response was not ok. \n Status:${response.status}.`);
-                    }
-                    return response;
-                })
-                .catch(error => {
-                    console.error('Error removing favorite butterfly:', error);
-                    alert('Error removing favorite butterfly:'+error.message); // Display alert if there's an error
-                });
-            }
-        }
-
-        navigate("/menu");
-    }
-
-    useEffect(() => {
-        let user = JSON.parse(localStorage.getItem("user") as string);
-    
-        if(user) {
-            setUserId(user?.userId);
-            fetchButterflies(user?.userId);
-        } else {
-            navigate("/");
-        }
-    
-        
-     }, [])
-
-    useEffect(() => {
-        if(butterflies.length > 0) {
-            mapButterfliesToFamilies();
-            addButterflySpeciesFavorite(); 
-        }
-    }, [butterflies])
-
-    useEffect(() => {
-        setButterflyInputs([]);
-        setTimeout(addButterflySpeciesFavorite); 
-    }, [search, filter, stateLocation, favoriteButterflies])
-
-    useEffect(() => {
-
-    })
-
-    return (
-        <div>
-            <nav id="navbar" className="navbar bg-body-secondary top-bar">
-                <form className="container-fluid justify-content-start" onSubmit={onSubmit}>
-                    <div id="searchInputGroup" className="mx-2">
-                        <input type="text" className="mx-2" onChange={changeSearch}></input>
-                        <select className="btn btn-outline-secondary dropdown-toggle" name="filterSettings" onChange={changeFilter}>
-                            <option selected className="dropdown-item" value="0">filter by species (common)</option>
-                            <option className="dropdown-item" value="1">filter by species (scientific)</option>
-                            <option className="dropdown-item" value="2">filter by family (common)</option>
-                            <option className="dropdown-item" value="3">filter by family (scientific)</option>
-                            <option className="dropdown-item" value="4">filter by favorites (common)</option>
-                            <option className="dropdown-item" value="5">filter by favorites (scientific)</option>
-                        </select>
-                    </div>
-                    <select id="locationInput" className="btn btn-outline-secondary dropdown-toggle" value={stateLocation} onChange={changeStateLocation}>
-                            <option value="" selected>All states</option>
-                            <option value="AL">Alabama</option>
-                            <option value="AK">Alaska</option>
-                            <option value="AZ">Arizona</option>
-                            <option value="AR">Arkansas</option>
-                            <option value="CA">California</option>
-                            <option value="CO">Colorado</option>
-                            <option value="CT">Connecticut</option>
-                            <option value="DE">Delaware</option>
-                            {/* <option value="DC">District Of Columbia</option>  */}
-                            <option value="FL">Florida</option>
-                            <option value="GA">Georgia</option>
-                            <option value="HI">Hawaii</option>
-                            <option value="ID">Idaho</option>
-                            <option value="IL">Illinois</option>
-                            <option value="IN">Indiana</option>
-                            <option value="IA">Iowa</option>
-                            <option value="KS">Kansas</option>
-                            <option value="KY">Kentucky</option>
-                            <option value="LA">Louisiana</option>
-                            <option value="ME">Maine</option>
-                            <option value="MD">Maryland</option>
-                            <option value="MA">Massachusetts</option>
-                            <option value="MI">Michigan</option>
-                            <option value="MN">Minnesota</option>
-                            <option value="MS">Mississippi</option>
-                            <option value="MO">Missouri</option>
-                            <option value="MT">Montana</option>
-                            <option value="NE">Nebraska</option>
-                            <option value="NV">Nevada</option>
-                            <option value="NH">New Hampshire</option>
-                            <option value="NJ">New Jersey</option>
-                            <option value="NM">New Mexico</option>
-                            <option value="NY">New York</option>
-                            <option value="NC">North Carolina</option>
-                            <option value="ND">North Dakota</option>
-                            <option value="OH">Ohio</option>
-                            <option value="OK">Oklahoma</option>
-                            <option value="OR">Oregon</option>
-                            <option value="PA">Pennsylvania</option>
-                            <option value="RI">Rhode Island</option>
-                            <option value="SC">South Carolina</option>
-                            <option value="SD">South Dakota</option>
-                            <option value="TN">Tennessee</option>
-                            <option value="TX">Texas</option>
-                            <option value="UT">Utah</option>
-                            <option value="VT">Vermont</option>
-                            <option value="VA">Virginia</option>
-                            <option value="WA">Washington</option>
-                            <option value="WV">West Virginia</option>
-                            <option value="WI">Wisconsin</option>
-                            <option value="WY">Wyoming</option>
-                    </select>
-                    <button className="btn btn-primary ms-auto" type="submit">Save</button>
-                </form>
-            </nav>
-            <form id="surveyRecording" className="form-group text-center m-3" noValidate>
-                <div id="butterflyList" className="mb-3 text-start">
-                    {butterflyInputs}
+          {/* Sticky header */}
+          <div style={{
+            position: 'sticky', top: 0, zIndex: 10,
+            background: T.bg, borderBottom: `1px solid ${T.line}`,
+            padding: '54px 20px 0',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+              <button
+                type="button"
+                onClick={() => navigate('/menu')}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.ink2, padding: 4, margin: -4, display: 'flex' }}
+              >
+                <ArrowLeft />
+              </button>
+              <div style={{
+                flex: 1, fontFamily: T.fontDisplay, fontSize: 22, fontWeight: 600,
+                color: T.ink, letterSpacing: '-0.02em',
+              }}>
+                Favorites
+              </div>
+              {favCount > 0 && (
+                <div style={{ fontFamily: T.font, fontSize: 13, color: T.ink3 }}>
+                  {favCount} saved
                 </div>
-            </form>
-        </div>   
-    );
-}
+              )}
+            </div>
+
+            {/* Search */}
+            <div style={{ position: 'relative', marginBottom: 10 }}>
+              <input
+                type="text"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Search species…"
+                style={{
+                  width: '100%', boxSizing: 'border-box',
+                  height: 40, paddingLeft: 36, paddingRight: 12,
+                  fontFamily: T.font, fontSize: 15, color: T.ink,
+                  background: T.bgDeep, border: `1px solid ${T.line}`,
+                  borderRadius: T.r.md, outline: 'none',
+                }}
+              />
+              <span style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: T.ink3, pointerEvents: 'none' }}>
+                <SearchIcon />
+              </span>
+            </div>
+
+            {/* Tabs */}
+            <div className="lep-seg" style={{ borderRadius: `${T.r.md}px ${T.r.md}px 0 0` }}>
+              <button type="button" className={`lep-seg-btn${view === 'all' ? ' active' : ''}`} onClick={() => setView('all')}>
+                All species
+              </button>
+              <button type="button" className={`lep-seg-btn${view === 'favorites' ? ' active' : ''}`} onClick={() => setView('favorites')}>
+                Favorites
+                {favCount > 0 && (
+                  <span style={{ marginLeft: 5, fontFamily: T.fontMono, fontSize: 11, opacity: view === 'favorites' ? 0.6 : 0.4 }}>
+                    {favCount}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Sub-controls */}
+          <div style={{ padding: '12px 20px 0', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            {/* Group toggle */}
+            <button
+              type="button"
+              onClick={() => setGroup(g => g === 'flat' ? 'family' : 'flat')}
+              style={{
+                fontFamily: T.font, fontSize: 12, fontWeight: 500,
+                color: group === 'family' ? T.forest : T.ink2,
+                background: group === 'family' ? T.forestSoft : T.bgDeep,
+                border: `1px solid ${group === 'family' ? T.forest + '40' : T.line}`,
+                borderRadius: T.r.pill, padding: '5px 12px', cursor: 'pointer',
+              }}
+            >
+              {group === 'family' ? '✓ ' : ''}By family
+            </button>
+
+            {/* State filter */}
+            <div style={{ position: 'relative', flex: 1, minWidth: 120 }}>
+              <select
+                value={stateFilter}
+                onChange={e => setStateFilter(e.target.value)}
+                style={{
+                  width: '100%', height: 34, paddingLeft: 10, paddingRight: 24,
+                  fontFamily: T.font, fontSize: 12, color: stateFilter ? T.ink : T.ink3,
+                  background: stateFilter ? T.honeySoft : T.bgDeep,
+                  border: `1px solid ${stateFilter ? T.honey : T.line}`,
+                  borderRadius: T.r.pill, outline: 'none', appearance: 'none',
+                  cursor: 'pointer',
+                }}
+              >
+                <option value="">All states</option>
+                {US_STATES.map(([code, name]) => (
+                  <option key={code} value={code}>{name}</option>
+                ))}
+              </select>
+              <span style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: T.ink3, fontSize: 10 }}>▾</span>
+            </div>
+          </div>
+
+          {/* List */}
+          <div style={{ padding: '12px 20px 0' }}>
+            {group === 'flat' ? (
+              filteredFlat.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '48px 0', fontFamily: T.font, fontSize: 15, color: T.ink3 }}>
+                  {view === 'favorites' ? 'No favorites yet — tap ♥ on any species' : 'No species match'}
+                </div>
+              ) : (
+                <div style={{
+                  background: T.card, border: `1px solid ${T.line}`,
+                  borderRadius: T.r.lg, overflow: 'hidden', boxShadow: T.shadowCard,
+                }}>
+                  {filteredFlat.map(b => (
+                    <SpeciesRow
+                      key={b.id}
+                      butterfly={b}
+                      isFavorite={!!favorites.get(b.id)}
+                      onToggle={toggleFavorite}
+                    />
+                  ))}
+                  {/* Remove last row's border */}
+                </div>
+              )
+            ) : (
+              filteredFamilies.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '48px 0', fontFamily: T.font, fontSize: 15, color: T.ink3 }}>
+                  {view === 'favorites' ? 'No favorites yet — tap ♥ on any species' : 'No species match'}
+                </div>
+              ) : (
+                filteredFamilies.map(fam => (
+                  <FamilySection
+                    key={fam.scientificName}
+                    family={fam as ButterflyFamily}
+                    favorites={favorites}
+                    onToggle={toggleFavorite}
+                  />
+                ))
+              )
+            )}
+          </div>
+        </div>
+
+        {/* Sticky save footer */}
+        <div className="lep-sticky-footer">
+          <button
+            type="submit"
+            disabled={saving}
+            style={{
+              width: '100%', height: 52, borderRadius: T.r.pill,
+              background: saved ? '#2A7A35' : T.forest,
+              border: 'none', cursor: saving ? 'not-allowed' : 'pointer',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+              fontFamily: T.fontDisplay, fontSize: 17, fontWeight: 600, color: '#fff',
+              letterSpacing: '-0.01em',
+              boxShadow: '0 4px 16px rgba(45,80,22,0.25)',
+              transition: 'background 0.2s',
+            }}
+          >
+            {saved ? (
+              <><CheckIcon /> Saved</>
+            ) : saving ? (
+              'Saving…'
+            ) : pendingChanges > 0 ? (
+              `Save ${pendingChanges} change${pendingChanges !== 1 ? 's' : ''}`
+            ) : (
+              'Done'
+            )}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};
 
 export default FavoriteButterflies;
