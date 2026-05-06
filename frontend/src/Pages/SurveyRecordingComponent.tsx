@@ -145,9 +145,11 @@ const SurveyRecording = () => {
   const [curSection, setCurrentSection] = useState(0);
   const [search, setSearch] = useState('');
   const [seenFilter, setSeenFilter] = useState(false);
+  const [favoriteNameMode, setFavoriteNameMode] = useState<'common' | 'scientific'>('common');
   const [stateLocation, setStateLocation] = useState('');
   const [secondsElapsed, setSecondsElapsed] = useState(0);
   const [timerRunning, setTimerRunning] = useState(false);
+  const [locationWorking, setLocationWorking] = useState<'unknown' | 'working' | 'not-working'>('unknown');
   const navigate = useNavigate();
 
   // Timer
@@ -257,7 +259,11 @@ const SurveyRecording = () => {
   // Geolocation every 2 minutes
   useEffect(() => {
     if (secondsElapsed > 0 && secondsElapsed % 120 === 0) {
-      navigator.geolocation.getCurrentPosition(pushLocation);
+      navigator.geolocation.getCurrentPosition(
+        pushLocation,
+        () => setLocationWorking('not-working'),
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [secondsElapsed]);
@@ -284,9 +290,14 @@ const SurveyRecording = () => {
     setTimerRunning(true);
     fetchButterflies();
     fetchFavorites(user.userId, survey);
-    navigator.geolocation.getCurrentPosition(pos => {
-      setLocationsTracked([new SurveyLocation(0, pos)]);
-    });
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        setLocationsTracked([new SurveyLocation(0, pos)]);
+        setLocationWorking('working');
+      },
+      () => setLocationWorking('not-working'),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -354,9 +365,9 @@ const onSubmit = async () => {
         {/* ── Top: header + section stepper ── */}
         <div style={{ padding: '54px 16px 0', background: T.bg, flexShrink: 0 }}>
           {/* Header row */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginBottom: 10 }}>
             <button onClick={() => navigate('/survey')} style={{
-              width: 40, height: 40, border: 'none', background: 'transparent',
+              width: 36, height: 36, border: 'none', background: 'transparent',
               borderRadius: T.r.pill, display: 'flex', alignItems: 'center', justifyContent: 'center',
               color: T.ink, cursor: 'pointer',
             }}><ArrowLeft /></button>
@@ -366,34 +377,46 @@ const onSubmit = async () => {
               </div>
               <div style={{ fontFamily: T.fontDisplay, fontSize: 17, fontWeight: 600, color: T.ink, letterSpacing: '-0.01em' }}>Recording sightings</div>
             </div>
-            <button onClick={onSubmit} style={{
-              height: 36, padding: '0 14px', borderRadius: 9999, border: 'none',
-              background: T.forest, color: '#fff', fontFamily: T.font, fontSize: 13, fontWeight: 600, cursor: 'pointer',
-            }}>Finish</button>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+              <div style={{
+                padding: '8px 12px', borderRadius: T.r.pill, display: 'flex', alignItems: 'center', gap: 8,
+                background: locationWorking === 'working' ? '#E7F3FF' : locationWorking === 'not-working' ? '#FDE7E7' : T.card,
+                border: `1px solid ${locationWorking === 'working' ? '#7DB7FF' : locationWorking === 'not-working' ? '#E08A8A' : T.line}`,
+                color: locationWorking === 'working' ? '#175A9B' : locationWorking === 'not-working' ? '#A12A2A' : T.ink2,
+                fontFamily: T.font, fontSize: 12, fontWeight: 600,
+              }}>
+                <span>{locationWorking === 'working' ? 'Location enabled' : locationWorking === 'not-working' ? 'Location unavailable' : 'Checking location…'}</span>
+                <span style={{ fontFamily: T.fontDisplay, fontSize: 14, lineHeight: 1 }}>{locationWorking === 'working' ? '✓' : '✕'}</span>
+              </div>
+              <button onClick={onSubmit} style={{
+                height: 36, padding: '0 14px', borderRadius: 9999, border: 'none',
+                background: T.forest, color: '#fff', fontFamily: T.font, fontSize: 13, fontWeight: 600, cursor: 'pointer',
+              }}>Finish</button>
+            </div>
           </div>
 
           {/* Section stepper (Pollard only) */}
           {surveyType === 'pollard' && (
             <div style={{
               background: T.card, border: `1px solid ${T.line}`, borderRadius: T.r.lg,
-              padding: 8, display: 'flex', alignItems: 'center', gap: 6,
+              padding: 6, display: 'flex', alignItems: 'center', gap: 6,
               boxShadow: T.shadowCard, marginBottom: 0,
             }}>
               <button onClick={() => setCurrentSection(Math.max(0, curSection - 1))} disabled={curSection === 0} style={{
-                width: 52, height: 56, border: 'none', background: 'transparent',
+                width: 44, height: 48, border: 'none', background: 'transparent',
                 color: curSection === 0 ? T.ink3 : T.ink, cursor: curSection === 0 ? 'default' : 'pointer',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: T.r.md,
               }}><ArrowLeft /></button>
               <div style={{ flex: 1, textAlign: 'center' }}>
-                <div style={{ fontFamily: T.font, fontSize: 11, fontWeight: 600, color: T.ink2, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Section</div>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, justifyContent: 'center' }}>
-                  <span style={{ fontFamily: T.fontDisplay, fontSize: 32, fontWeight: 700, color: T.forest, letterSpacing: '-0.03em', lineHeight: 1 }}>{sectionLabels[curSection]}</span>
-                  <span style={{ fontFamily: T.font, fontSize: 13, color: T.ink2 }}>· {sectionTotal} {sectionTotal === 1 ? 'sighting' : 'sightings'}</span>
+                <div style={{ fontFamily: T.font, fontSize: 10, fontWeight: 600, color: T.ink2, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Section</div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, justifyContent: 'center' }}>
+                  <span style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 700, color: T.forest, letterSpacing: '-0.03em', lineHeight: 1 }}>{sectionLabels[curSection]}</span>
+                  <span style={{ fontFamily: T.font, fontSize: 12, color: T.ink2 }}>· {sectionTotal} {sectionTotal === 1 ? 'sighting' : 'sightings'}</span>
                 </div>
-                <div style={{ display: 'flex', gap: 5, justifyContent: 'center', marginTop: 6 }}>
+                <div style={{ display: 'flex', gap: 4, justifyContent: 'center', marginTop: 4 }}>
                   {sectionLabels.map((_, i) => (
                     <div key={i} style={{
-                      width: i === curSection ? 18 : 6, height: 6, borderRadius: 9999,
+                      width: i === curSection ? 16 : 6, height: 6, borderRadius: 9999,
                       background: i === curSection ? T.forest : (hasSightingsInSection(i) ? T.ink3 : T.bgDeep),
                       transition: 'all 0.2s',
                     }} />
@@ -401,7 +424,7 @@ const onSubmit = async () => {
                 </div>
               </div>
               <button onClick={() => setCurrentSection(Math.min(numSections - 1, curSection + 1))} disabled={curSection === numSections - 1} style={{
-                width: 52, height: 56, border: 'none', background: 'transparent',
+                width: 44, height: 48, border: 'none', background: 'transparent',
                 color: curSection === numSections - 1 ? T.ink3 : T.ink, cursor: curSection === numSections - 1 ? 'default' : 'pointer',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: T.r.md,
               }}><ArrowRight /></button>
@@ -412,12 +435,26 @@ const onSubmit = async () => {
         {/* ── Favorites ── */}
         {favoriteButterflies.length > 0 && (
           <div style={{ padding: '16px 0 8px', flexShrink: 0, background: T.bg }}>
-            <div style={{ padding: '0 16px 8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ padding: '0 16px 8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>              
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <StarIcon />
                 <span style={{ fontFamily: T.font, fontSize: 12, fontWeight: 600, color: T.ink2, letterSpacing: '0.06em', textTransform: 'uppercase' }}>Favorite Butterflies</span>
               </div>
-              <span style={{ fontFamily: T.font, fontSize: 11, color: T.ink3 }}>tap to add</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                <span style={{ fontFamily: T.font, fontSize: 11, color: T.ink3 }}>Show:</span>
+                <button onClick={() => setFavoriteNameMode('common')} style={{
+                  height: 28, borderRadius: 9999, border: `1px solid ${favoriteNameMode === 'common' ? T.forest : T.line}`,
+                  background: favoriteNameMode === 'common' ? T.forest : T.card,
+                  color: favoriteNameMode === 'common' ? '#fff' : T.ink2,
+                  fontFamily: T.font, fontSize: 11, fontWeight: 600, padding: '0 10px', cursor: 'pointer'
+                }}>Common</button>
+                <button onClick={() => setFavoriteNameMode('scientific')} style={{
+                  height: 28, borderRadius: 9999, border: `1px solid ${favoriteNameMode === 'scientific' ? T.forest : T.line}`,
+                  background: favoriteNameMode === 'scientific' ? T.forest : T.card,
+                  color: favoriteNameMode === 'scientific' ? '#fff' : T.ink2,
+                  fontFamily: T.font, fontSize: 11, fontWeight: 600, padding: '0 10px', cursor: 'pointer'
+                }}>Scientific</button>
+              </div>
             </div>
             <div style={{ display: 'flex', gap: 10, padding: '0 16px', overflowX: 'auto', paddingBottom: 4 }}>
               {favoriteButterflies.map(b => {
@@ -443,15 +480,9 @@ const onSubmit = async () => {
                     <div style={{
                       fontFamily: T.font, fontSize: 13, fontWeight: 600, color: T.ink, marginTop: 8, lineHeight: 1.2,
                       display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-                    } as any}>{b.commonName}</div>
-                    <div style={{
-                      fontFamily: T.font, fontSize: 10, fontWeight: 600, color: T.ink2, marginTop: 8, lineHeight: 1.2,
-                      display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-                    } as any}>{b.commonSubfamilyName}</div>
-                    <div style={{
-                      fontFamily: T.font, fontSize: 10, fontWeight: 600, color: T.ink2, marginTop: 8, lineHeight: 1.2,
-                      display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-                    } as any}>{b.commonFamilyName}</div>
+                    } as any}>
+                      {favoriteNameMode === 'scientific' ? b.scientificName || b.commonName : b.commonName}
+                    </div>
                   </button>
                 );
               })}

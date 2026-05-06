@@ -58,6 +58,12 @@ export default function MainMenu() {
   const firstName = user?.firstName || "Surveyor";
   const initials = (user?.firstName?.[0] || 'S') + (user?.lastName?.[0] || '');
 
+  const logout = () => {
+    localStorage.removeItem("user");
+    localStorage.removeItem("survey");
+    navigate("/");
+  };
+
   const now = new Date();
   const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   const hour = now.getHours();
@@ -92,12 +98,19 @@ export default function MainMenu() {
               {greeting}, {firstName}
             </div>
           </div>
-          <div style={{
-            width: 44, height: 44, borderRadius: 9999, background: T.forestSoft,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: T.forest, fontFamily: T.font, fontWeight: 700, fontSize: 16,
-            textTransform: 'uppercase',
-          }}>{initials}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button onClick={logout} style={{
+              height: 36, padding: '0 14px', borderRadius: T.r.pill, border: `1px solid ${T.line}`,
+              background: T.card, color: T.ink, fontFamily: T.font, fontSize: 13, fontWeight: 600,
+              cursor: 'pointer', whiteSpace: 'nowrap',
+            }}>Logout</button>
+            <div style={{
+              width: 44, height: 44, borderRadius: 9999, background: T.forestSoft,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: T.forest, fontFamily: T.font, fontWeight: 700, fontSize: 16,
+              textTransform: 'uppercase',
+            }}>{initials}</div>
+          </div>
         </div>
 
         {/* Hero CTA */}
