@@ -139,6 +139,7 @@ const SurveyRecording = () => {
   const [surveyName, setSurveyName] = useState('');
   const [startTime, setStartTime] = useState(0);
   const [butterflies, setButterflies] = useState<Array<Butterfly>>([]);
+  const [favoriteButterflies, setFavoriteButterflies] = useState<Array<Butterfly>>([]);
   const [sightings, setSightings] = useState<Record<number, ButterflySightings>>({});
   const [locationsTracked, setLocationsTracked] = useState<Array<SurveyLocation>>([]);
   const [curSection, setCurrentSection] = useState(0);
@@ -201,17 +202,21 @@ const SurveyRecording = () => {
   const visibleList = useMemo(() => {
     let xs = butterflies;
     if (stateLocation) xs = xs.filter(b => !b.states || b.states.includes(stateLocation));
-    if (search) xs = xs.filter(b =>
-      b.commonName.toLowerCase().includes(search.toLowerCase()) ||
-      b.scientificName.toLowerCase().includes(search.toLowerCase())
-    );
+    if (search) xs = xs.filter(b => {
+      const query = search.toLowerCase();
+      return (
+        b.commonName.toLowerCase().includes(query) ||
+        b.scientificName.toLowerCase().includes(query) ||
+        (b.commonFamilyName && b.commonFamilyName.toLowerCase().includes(query)) ||
+        (b.scientificFamilyName && b.scientificFamilyName.toLowerCase().includes(query)) ||
+        (b.commonSubfamilyName && b.commonSubfamilyName.toLowerCase().includes(query)) ||
+        (b.scientificSubfamilyName && b.scientificSubfamilyName.toLowerCase().includes(query))
+      );
+    });
     if (seenFilter) xs = xs.filter(b => getCount(b.id) > 0);
     return xs;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [butterflies, search, seenFilter, sightings, curSection, stateLocation]);
-
-  // Quick picks: first 4 butterflies
-  const quickPicks = butterflies.slice(0, 4);
 
   const fetchButterflies = () => {
     fetch('api/butterflies')
@@ -227,6 +232,23 @@ const SurveyRecording = () => {
         alert("Error fetching butterflies: " + err.message);
       });
   };
+
+  const fetchFavorites = (userId: number, survey: any) => {
+        fetch(`api/butterflies/favorites/${userId}`)
+            .then((response) => response.json())
+            .then((data) => {
+                let favorites: Array<Butterfly> = [];
+                let dataLen = data.length;
+                for(let i = 0; i < dataLen; i++) {
+                    if(data[i].butterfly.states.includes(survey.location)) {favorites.push(data[i].butterfly)};
+                }
+                setFavoriteButterflies(favorites);
+            })
+            .catch((error) => {
+                console.error("Error fetching favorite butterflies:", error);
+                alert("Error fetching favorite butterflies: " + error.message); // Display alert if there's an error
+            });
+    }
 
   const pushLocation = (location: GeolocationPosition) => {
     setLocationsTracked(prev => [...prev, new SurveyLocation(secondsElapsed, location)]);
@@ -261,6 +283,7 @@ const SurveyRecording = () => {
     setStartTime(Math.floor(Date.now() / 1000));
     setTimerRunning(true);
     fetchButterflies();
+    fetchFavorites(user.userId, survey);
     navigator.geolocation.getCurrentPosition(pos => {
       setLocationsTracked([new SurveyLocation(0, pos)]);
     });
@@ -292,10 +315,9 @@ const onSubmit = async () => {
         weatherEnd,
         butterflySightings: Object.values(sightings),
         locations: locationsTracked.map((loc) => ({
-          timeOffset: loc.time,
+          time: loc.time,
           latitude: loc.location.coords.latitude,
           longitude: loc.location.coords.longitude,
-          time: Math.floor(loc.location.timestamp / 1000),
         })),
       };
 
@@ -314,7 +336,9 @@ const onSubmit = async () => {
           throw new Error(err.error || "Survey submission failed");
         }
 
-        navigate("/");
+        localStorage.removeItem("survey");
+        localStorage.setItem("surveyId", surveyId);
+        navigate("/summary");
       } catch (err: any) {
         console.error(err);
         alert("Error submitting survey: " + err.message);
@@ -387,18 +411,18 @@ const onSubmit = async () => {
           )}
         </div>
 
-        {/* ── Quick picks ── */}
-        {quickPicks.length > 0 && (
+        {/* ── Favorites ── */}
+        {favoriteButterflies.length > 0 && (
           <div style={{ padding: '16px 0 8px', flexShrink: 0, background: T.bg }}>
             <div style={{ padding: '0 16px 8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <StarIcon />
-                <span style={{ fontFamily: T.font, fontSize: 12, fontWeight: 600, color: T.ink2, letterSpacing: '0.06em', textTransform: 'uppercase' }}>Quick picks</span>
+                <span style={{ fontFamily: T.font, fontSize: 12, fontWeight: 600, color: T.ink2, letterSpacing: '0.06em', textTransform: 'uppercase' }}>Favorite Butterflies</span>
               </div>
               <span style={{ fontFamily: T.font, fontSize: 11, color: T.ink3 }}>tap to add</span>
             </div>
             <div style={{ display: 'flex', gap: 10, padding: '0 16px', overflowX: 'auto', paddingBottom: 4 }}>
-              {quickPicks.map(b => {
+              {favoriteButterflies.map(b => {
                 const n = getCount(b.id);
                 return (
                   <button key={b.id} onClick={() => bump(b.id, 1)} style={{
@@ -422,6 +446,14 @@ const onSubmit = async () => {
                       fontFamily: T.font, fontSize: 13, fontWeight: 600, color: T.ink, marginTop: 8, lineHeight: 1.2,
                       display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
                     } as any}>{b.commonName}</div>
+                    <div style={{
+                      fontFamily: T.font, fontSize: 10, fontWeight: 600, color: T.ink2, marginTop: 8, lineHeight: 1.2,
+                      display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+                    } as any}>{b.commonSubfamilyName}</div>
+                    <div style={{
+                      fontFamily: T.font, fontSize: 10, fontWeight: 600, color: T.ink2, marginTop: 8, lineHeight: 1.2,
+                      display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+                    } as any}>{b.commonFamilyName}</div>
                   </button>
                 );
               })}
@@ -442,7 +474,7 @@ const onSubmit = async () => {
                 type="text"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                placeholder="Search species or family…"
+                placeholder="Search species, family, or subfamily"
                 style={{
                   flex: 1, height: '100%', border: 'none', outline: 'none', background: 'transparent',
                   fontFamily: T.font, fontSize: 16, color: T.ink, padding: '0 10px',
@@ -494,6 +526,14 @@ const onSubmit = async () => {
                       fontFamily: T.fontSerif, fontStyle: 'italic', fontSize: 12, color: T.ink2,
                       whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
                     }}>{b.scientificName}</div>
+                    <div style={{
+                      fontFamily: T.fontSerif, fontSize: 12, color: T.ink,
+                      whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                    }}>{b.commonSubfamilyName}</div>
+                    <div style={{
+                      fontFamily: T.fontSerif, fontSize: 12, color: T.ink,
+                      whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                    }}>{b.commonFamilyName}</div>
                   </div>
                   {/* Tally controls */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>

@@ -52,15 +52,6 @@ function ShieldIcon({ size = 22, color = 'currentColor' }) {
   );
 }
 
-function ButterflyMark({ size = 180, color = '#F5F1E8' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 40 40" fill="none">
-      <path d="M20 8c-3-4-9-5-12-2s-2 9 1 11c2 1 5 1 7 0 0 3 1 6 4 8 3-2 4-5 4-8 2 1 5 1 7 0 3-2 4-8 1-11s-9-2-12 2z" fill={color} opacity="0.95" />
-      <path d="M20 8v22" stroke={color} strokeWidth="1.5" strokeLinecap="round" opacity="0.4" />
-    </svg>
-  );
-}
-
 export default function MainMenu() {
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem("user") || "{}");
@@ -118,7 +109,7 @@ export default function MainMenu() {
           minHeight: 168, boxShadow: '0 12px 32px rgba(45,80,22,0.22)',
         }}>
           <div style={{ position: 'absolute', right: -20, top: -10, opacity: 0.18 }}>
-            <ButterflyMark size={180} color="#F5F1E8" />
+            <ButterflyIcon size={180} color="#F5F1E8" />
           </div>
           <div style={{ position: 'relative' }}>
             <div style={{ fontFamily: T.font, fontSize: 12, fontWeight: 500, letterSpacing: '0.08em', textTransform: 'uppercase', opacity: 0.7 }}>Start now</div>
