@@ -2,6 +2,7 @@ package com.butterfly.controller;
 
 import com.butterfly.dto.CreateSurveyRequest;
 import com.butterfly.dto.SubmitSurveyRequest;
+import com.butterfly.dto.SurveyLocationResponse;
 import com.butterfly.model.Survey;
 import com.butterfly.service.SurveyService;
 import jakarta.validation.Valid;
@@ -21,12 +22,17 @@ public class SurveyController {
     private SurveyService surveyService;
 
     @PostMapping
-    public ResponseEntity<Survey> createSurvey(
+    public ResponseEntity<Long> createSurvey(
             @Valid @RequestBody CreateSurveyRequest request,
             @RequestParam Long userId) {
 
-        Survey survey = surveyService.createSurvey(userId, request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(survey);
+        Long surveyId = surveyService.createSurvey(userId, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(surveyId);
+    }
+
+    @GetMapping("/{id}/locations")
+    public ResponseEntity<List<SurveyLocationResponse>> getSurveyLocations(@PathVariable Long id) {
+        return ResponseEntity.ok(surveyService.getLocationBreadcrumbs(id));
     }
 
     @GetMapping("/{id}")

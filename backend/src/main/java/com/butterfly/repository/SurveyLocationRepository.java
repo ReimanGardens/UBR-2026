@@ -7,5 +7,5 @@ import java.util.List;
 
 @Repository
 public interface SurveyLocationRepository extends JpaRepository<SurveyLocation, Long> {
-    List<SurveyLocation> findBySurveyId(Long surveyId);
+    List<SurveyLocation> findBySurveyIdOrderByTimeAsc(Long surveyId);
 }

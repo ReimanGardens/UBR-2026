@@ -77,6 +77,18 @@
   color: #5C6258;
 }
 
+.btn-favorite {
+  background-color: #ffd60a !important;
+  border-color: #ffd60a !important;
+  color: #1B1F1A !important;
+}
+
+.btn-favorite:hover {
+  background-color: #ffe562 !important;
+  border-color: #ffe562 !important;
+  color: #1B1F1A !important;
+}
+
 /* Range slider accent */
 input[type="range"] {
   accent-color: #2D5016;

@@ -12,6 +12,10 @@ import com.butterfly.model.SurveyLocation;
 import com.butterfly.model.User;
 import com.butterfly.repository.ButterflyRepository;
 import com.butterfly.repository.SurveyDetailRepository;
+import com.butterfly.dto.SurveyLocationResponse;
+import com.butterfly.model.Survey;
+import com.butterfly.model.SurveyLocation;
+import com.butterfly.model.User;
 import com.butterfly.repository.SurveyLocationRepository;
 import com.butterfly.repository.SurveyRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -46,7 +50,7 @@ public class SurveyService {
     private ObjectMapper objectMapper;
 
     @Transactional
-    public Survey createSurvey(Long userId, CreateSurveyRequest request) {
+    public Long createSurvey(Long userId, CreateSurveyRequest request) {
         User user = userService.getUserById(userId);
 
         Survey survey = new Survey();
@@ -71,17 +75,17 @@ public class SurveyService {
             survey.setWeatherStart(serializeWeather(request.getWeatherStart()));
         }
 
-        Survey saved = surveyRepository.save(survey);
+        Survey savedSurvey = surveyRepository.save(survey);
 
         if (request.getButterflySightings() != null) {
             for (ButterflySighting sighting : request.getButterflySightings()) {
                 Butterfly butterfly = butterflyRepository.findById(sighting.getSpeciesId())
                         .orElseThrow(() -> new RuntimeException("Butterfly not found with id: " + sighting.getSpeciesId()));
 
-                SurveyDetailId detailId = new SurveyDetailId(saved.getId(), sighting.getSpeciesId());
+                SurveyDetailId detailId = new SurveyDetailId(savedSurvey.getId(), sighting.getSpeciesId());
                 SurveyDetail detail = new SurveyDetail();
-                        detail.setId(detailId);
-                detail.setSurvey(saved);
+                detail.setId(detailId);
+                detail.setSurvey(savedSurvey);
                 detail.setButterfly(butterfly);
                 detail.setTotal(sighting.getTotal());
 
@@ -96,7 +100,39 @@ public class SurveyService {
             }
         }
 
-        return saved;
+        if (request.getLocations() != null) {
+            request.getLocations().forEach(locationRequest -> {
+                SurveyLocation location = new SurveyLocation();
+                location.setSurvey(savedSurvey);
+                location.setTimeOffset(locationRequest.getTimeOffset());
+                location.setLatitude(locationRequest.getLatitude());
+                location.setLongitude(locationRequest.getLongitude());
+                
+                Long time = locationRequest.getTime();
+                Integer timeOffset = locationRequest.getTimeOffset();
+                // If time equals timeOffset, it's wrong - recalculate from survey start
+                if (time != null && timeOffset != null && time.equals(timeOffset.longValue())) {
+                    if (savedSurvey.getStartTime() != null) {
+                        time = savedSurvey.getStartTime() + timeOffset;
+                    }
+                }
+                location.setTime(time);
+                surveyLocationRepository.save(location);
+            });
+        }
+
+        return savedSurvey.getId();
+    }
+
+    public List<SurveyLocationResponse> getLocationBreadcrumbs(Long surveyId) {
+        return surveyLocationRepository.findBySurveyIdOrderByTimeAsc(surveyId).stream()
+                .map(location -> new SurveyLocationResponse(
+                        location.getId(),
+                        location.getTimeOffset(),
+                        location.getLatitude(),
+                        location.getLongitude(),
+                        location.getTime()))
+                .collect(Collectors.toList());
     }
 
     public Survey getSurveyById(Long id) {
@@ -161,15 +197,24 @@ public class SurveyService {
         }
 
         if (request.getLocations() != null) {
-            for (SurveyLocationRequest loc : request.getLocations()) {
+            request.getLocations().forEach(locationRequest -> {
                 SurveyLocation location = new SurveyLocation();
                 location.setSurvey(survey);
-                location.setTimeOffset(loc.getTimeOffset());
-                location.setLatitude(loc.getLatitude());
-                location.setLongitude(loc.getLongitude());
-                location.setTime(loc.getTime() != null ? loc.getTime() : 0L);
+                location.setTimeOffset(locationRequest.getTimeOffset());
+                location.setLatitude(locationRequest.getLatitude());
+                location.setLongitude(locationRequest.getLongitude());
+                
+                Long time = locationRequest.getTime();
+                Integer timeOffset = locationRequest.getTimeOffset();
+                // If time equals timeOffset, it's wrong - recalculate from survey start
+                if (time != null && timeOffset != null && time.equals(timeOffset.longValue())) {
+                    if (survey.getStartTime() != null) {
+                        time = survey.getStartTime() + timeOffset;
+                    }
+                }
+                location.setTime(time);
                 surveyLocationRepository.save(location);
-            }
+            });
         }
 
         return surveyId;

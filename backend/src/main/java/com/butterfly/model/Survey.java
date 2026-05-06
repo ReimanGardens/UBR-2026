@@ -63,12 +63,6 @@ public class Survey {
     @Column(name = "longitude", precision = 9, scale = 6)
     private BigDecimal longitude;
 
-    @Column(name = "comments", columnDefinition = "TEXT")
-    private String comments;
-
-    @Column(name = "survey_date")
-    private LocalDate surveyDate;
-
     @Column(name = "start_time")
     private Long startTime;
 
@@ -77,6 +71,12 @@ public class Survey {
 
     @Column(name = "seconds_elapsed")
     private Integer secondsElapsed;
+
+    @Column(name = "comments", columnDefinition = "TEXT")
+    private String comments;
+
+    @Column(name = "survey_date")
+    private LocalDate surveyDate;
 
     @Column(name = "submitted_at")
     private java.time.LocalDateTime submittedAt;

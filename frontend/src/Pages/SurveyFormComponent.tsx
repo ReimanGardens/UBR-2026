@@ -17,7 +17,7 @@ const MAX_SECTIONS = 15;
 const initialSurveyData: SurveyData = {
   name: "", type: "pollard", numSections: 0, sections: [], description: "",
   numRecorders: 0, recorderNames: [], location: "", windSpeed: 0,
-  cloudCoverage: 0, temperature: 0, longitude: 0.0, latitude: 0.0,
+  cloudCoverage: 0, temperature: 0, latitude: 0.0, longitude: 0.0, 
 };
 
 const initialSurveyUnits: SurveyUnits = { windSpeedUnit: "kph", temperatureUnit: "celsius" };
@@ -245,7 +245,8 @@ const SurveyForm = () => {
       }
 
       const createdSurvey = await response.json();
-      const surveyId = createdSurvey.id ?? createdSurvey.surveyId ?? null;
+      const surveyId = createdSurvey ?? null;
+      alert(surveyId);
       localStorage.setItem("survey", JSON.stringify({ ...createSurveyRequest, surveyId }));
       navigate("/recording");
     } catch (err: any) {

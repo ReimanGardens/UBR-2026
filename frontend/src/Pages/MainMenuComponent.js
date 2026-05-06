@@ -17,11 +17,20 @@ function ListIcon({ size = 22, color = 'currentColor' }) {
   );
 }
 
+function ButterflyIcon({ size = 22, color = 'currentColor' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <path d="M 11.8491 9.1962 L 8.2135 6.5549 c -0.7837 -0.5694 -1.7241 -0.6771 -2.5331 -0.0894 C 5.5376 6.5695 5.3725 6.7133 5.2538 6.8766 c -0.8817 1.2135 0.0759 4.9994 1.2894 5.8811 c 0.7319 0.5318 1.542 0.7082 2.5231 0.553 c -0.4199 0.1218 -0.7802 0.3397 -1.0822 0.6538 c -1.0811 1.1169 -1.4845 2.1352 -0.9919 2.8129 C 7.4705 17.4355 8.1266 18.2343 8.5311 18.5282 c 1.2135 0.8817 3.3542 -1.7803 3.3179 -3.1668 L 11.8491 9.1962 z m 1.1314 0 L 16.616 6.555 C 17.3999 5.9854 18.3402 5.8779 19.1492 6.4656 c 0.1431 0.104 0.3082 0.2478 0.4269 0.4109 c 0.8815 1.2137 -0.076 4.9995 -1.2897 5.8811 c -0.7319 0.532 -1.5418 0.7084 -2.5228 0.5531 c 0.4195 0.1217 0.7802 0.3398 1.0819 0.654 c 1.0812 1.117 1.4845 2.135 0.9921 2.8128 c -0.4783 0.6583 -1.1342 1.4569 -1.5389 1.7508 c -1.2134 0.8817 -3.3544 -1.78 -3.3178 -3.1669 l -0.0003 -6.1651 z" 
+      stroke={color} strokeWidth="1.5" strokeLinecap="round"/>
+    </svg>
+  );
+}
+
 function SettingsIcon({ size = 22, color = 'currentColor' }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <circle cx="12" cy="12" r="3" stroke={color} strokeWidth="1.8" />
-      <path d="M19.4 13a7.5 7.5 0 000-2l1.7-1.3-2-3.4-2 .8a7.5 7.5 0 00-1.7-1L15 4h-4l-.4 2.1a7.5 7.5 0 00-1.7 1l-2-.8-2 3.4L6.6 11a7.5 7.5 0 000 2l-1.7 1.3 2 3.4 2-.8a7.5 7.5 0 001.7 1L11 20h4l.4-2.1a7.5 7.5 0 001.7-1l2 .8 2-3.4L19.4 13z" stroke={color} strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M 18.4 13 a 7.5 7.5 0 0 0 0 -2 l 1.7 -1.3 l -2 -3.4 l -2 0.8 a 7.5 7.5 0 0 0 -1.7 -1 L 14 4 h -4 l -0.4 2.1 a 7.5 7.5 0 0 0 -1.7 1 l -2 -0.8 l -2 3.4 L 5.6 11 a 7.5 7.5 0 0 0 0 2 l -1.7 1.3 l 2 3.4 l 2 -0.8 a 7.5 7.5 0 0 0 1.7 1 L 10 20 h 4 l 0.4 -2.1 a 7.5 7.5 0 0 0 1.7 -1 l 2 0.8 l 2 -3.4 L 18.4 13 z" stroke={color} strokeWidth="1.6" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -138,6 +147,7 @@ export default function MainMenu() {
         <div style={{ fontFamily: T.font, fontSize: 12, fontWeight: 600, color: T.ink2, letterSpacing: '0.08em', textTransform: 'uppercase', margin: '24px 4px 10px' }}>More</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {tile('Recent surveys', 'View and manage past surveys', <ListIcon size={22} />, T.forest, () => navigate("/surveys"))}
+          {tile('Favorites', 'Select butterflies to favorite', <ButterflyIcon size={25} />, T.forest, () => navigate("/favorites"))}
           {tile('Export data', 'Download as CSV or JSON', <ExportIcon size={22} />, T.honey, () => navigate("/export"))}
           {tile('Settings', 'Defaults, units, sections', <SettingsIcon size={22} />, T.honey, () => navigate("/settings"))}
           {tile('Admin', 'Manage species library', <ShieldIcon size={22} />, '#3F4440', () => navigate("/admin"))}

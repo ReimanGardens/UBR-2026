@@ -1,5 +1,7 @@
 package com.butterfly.dto;
 
+import com.butterfly.dto.SurveyLocationRequest;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
@@ -9,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Data
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class CreateSurveyRequest {
 
     @Size(max = 100, message = "Survey name must be 100 characters or less")
@@ -52,4 +55,5 @@ public class CreateSurveyRequest {
 
     private List<ButterflySighting> butterflySightings;
     private Object weatherStart;
+    private List<SurveyLocationRequest> locations;
 }

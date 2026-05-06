@@ -11,8 +11,8 @@ interface SurveyData {
     windSpeed: number,
     cloudCoverage: number,
     temperature: number,
-    longitude: number,
-    latitude: number
+    latitude: number,
+    longitude: number
 }
 
 export default SurveyData;

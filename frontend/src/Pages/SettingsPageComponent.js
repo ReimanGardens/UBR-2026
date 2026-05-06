@@ -141,7 +141,7 @@ export default function SettingsPageComponent() {
       try {
         const user = JSON.parse(localStorage.getItem("user"));
         if (!user?.userId) return;
-        const response = await fetch(`/api/users/${user.userId}/settings`);
+        const response = await fetch(`api/users/${user.userId}/settings`);
         if (!response.ok) throw new Error("No settings found");
         const data = await response.json();
         setSettings({ ...defaultSettings, ...data });
@@ -157,7 +157,7 @@ export default function SettingsPageComponent() {
   const saveSettings = async () => {
     try {
       const user = JSON.parse(localStorage.getItem("user"));
-      const response = await fetch(`/api/users/${user?.userId}/settings`, {
+      const response = await fetch(`api/users/${user?.userId}/settings`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(settings),
