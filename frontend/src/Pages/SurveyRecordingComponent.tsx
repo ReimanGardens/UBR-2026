@@ -295,8 +295,6 @@ const onSubmit = async () => {
       const weatherEnd = coords ? await getCurrentWeather(coords.latitude, coords.longitude) : null;
       const survey = JSON.parse(localStorage.getItem("survey") as string);
 
-      alert(survey.name);
-
       if (!survey) {
         alert("No survey found in localStorage");
         return;

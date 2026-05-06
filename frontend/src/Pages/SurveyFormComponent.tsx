@@ -246,7 +246,6 @@ const SurveyForm = () => {
 
       const createdSurvey = await response.json();
       const surveyId = createdSurvey ?? null;
-      alert(surveyId);
       localStorage.setItem("survey", JSON.stringify({ ...createSurveyRequest, surveyId }));
       navigate("/recording");
     } catch (err: any) {
