@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/users")
@@ -70,6 +71,55 @@ public class UserController {
             return ResponseEntity.ok(user);
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+    }
+    // Admin-only endpoint to get all users
+    @GetMapping
+    public ResponseEntity<?> getAllUsers(@RequestParam Long adminUserId) {
+        try {
+            List<User> users = userService.getAllUsers(adminUserId);
+            return ResponseEntity.ok(users);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
+        }
+    }
+    // Admin-only endpoint to set or revoke admin status
+    @PutMapping("/{id}/admin")
+    public ResponseEntity<?> setAdminStatus(
+            @PathVariable Long id,
+            @RequestParam Long adminUserId,
+            @RequestParam boolean isAdmin) {
+        try {
+            User updated = userService.setAdminStatus(adminUserId, id, isAdmin);
+            return ResponseEntity.ok(updated);
+        } catch (RuntimeException e) {
+            String msg = e.getMessage();
+            if (msg.contains("Access denied")) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(msg);
+            }
+            if (msg.contains("not found")) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(msg);
+            }
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(msg);
+        }
+    }
+    // Admin-only endpoint to delete a user
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteUser(
+            @PathVariable Long id,
+            @RequestParam Long adminUserId) {
+        try {
+            userService.deleteUser(adminUserId, id);
+            return ResponseEntity.noContent().build();
+        } catch (RuntimeException e) {
+            String msg = e.getMessage();
+            if (msg.contains("Access denied")) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(msg);
+            }
+            if (msg.contains("not found")) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(msg);
+            }
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(msg);
         }
     }
 }

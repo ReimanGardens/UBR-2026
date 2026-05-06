@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import java.util.List;
 
 @Service
 public class UserService {
@@ -25,6 +26,11 @@ public class UserService {
     public User getUserByUsername(String username) {
         return userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("User not found with username: " + username));
+    }
+
+    public List<User> getAllUsers(Long adminUserId) {
+        requireAdmin(adminUserId);
+        return userRepository.findAll();
     }
 
     public User signup(SignupRequest request) {
@@ -51,5 +57,36 @@ public class UserService {
         }
 
         return user;
+    }
+
+    public User setAdminStatus(Long adminUserId, Long targetUserId, boolean isAdmin) {
+        requireAdmin(adminUserId);
+ 
+        if (adminUserId.equals(targetUserId)) {
+            throw new RuntimeException("Cannot change your own admin status");
+        }
+ 
+        User target = getUserById(targetUserId);
+        target.setAdmin(isAdmin);
+        return userRepository.save(target);
+    }
+
+    public void deleteUser(Long adminUserId, Long targetUserId) {
+        requireAdmin(adminUserId);
+ 
+        if (adminUserId.equals(targetUserId)) {
+            throw new RuntimeException("Cannot delete your own account from the admin panel");
+        }
+ 
+        User target = getUserById(targetUserId);
+        userRepository.delete(target);
+    }
+
+    private void requireAdmin(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
+        if (!user.isAdmin()) {
+            throw new RuntimeException("Access denied: admin privileges required");
+        }
     }
 }
