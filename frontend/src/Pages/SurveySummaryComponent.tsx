@@ -380,7 +380,7 @@ const SurveySummary = () => {
 
   // ── CSV downloads ───────────────────────────────────────────────────────────
 
-  const downloadCSV = (type: 'info' | 'sightings' | 'locations') => {
+    downloadCSV = (type: 'info' | 'sightings' | 'locations') => {
     let csv = 'data:text/csv;charset=utf-8,';
     let filename = '';
 
