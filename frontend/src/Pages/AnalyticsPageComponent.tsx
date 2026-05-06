@@ -110,6 +110,8 @@ const PIE_PALETTE = [
 // ─── Main component ───────────────────────────────────────────────────────────
 
 const AnalyticsPage = () => {
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
+  const userId = user?.userId;
   const navigate = useNavigate();
   const [sightings, setSightings] = useState<ButterflySighting[]>([]);
   const [loading, setLoading] = useState(true);
@@ -132,6 +134,15 @@ const AnalyticsPage = () => {
   };
 
   useEffect(() => {
+    if(!user) {
+        localStorage.clear();
+        navigate("/");
+    } 
+
+    if(!user?.admin) {
+      navigate("/menu");
+    }
+
     const loadAnalytics = async () => {
       try {
         const butterflyRes = await fetch('api/butterflies');
