@@ -4,12 +4,9 @@ import { T } from "../tokens";
 
 function ButterflyMark({ size = 40, color = '#F5F1E8' }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 40 40" fill="none">
-      <path
-        d="M20 8c-3-4-9-5-12-2s-2 9 1 11c2 1 5 1 7 0 0 3 1 6 4 8 3-2 4-5 4-8 2 1 5 1 7 0 3-2 4-8 1-11s-9-2-12 2z"
-        fill={color} opacity="0.95"
-      />
-      <path d="M20 8v22" stroke={color} strokeWidth="1.5" strokeLinecap="round" opacity="0.4" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <path d="M 11.3491 9.1962 L 7.7135 6.5549 c -0.7837 -0.5694 -1.7241 -0.6771 -2.5331 -0.0894 C 5.0376 6.5695 4.8725 6.7133 4.7538 6.8766 c -0.8817 1.2135 0.0759 4.9994 1.2894 5.8811 c 0.7319 0.5318 1.542 0.7082 2.5231 0.553 c -0.4199 0.1218 -0.7802 0.3397 -1.0822 0.6538 c -1.0811 1.1169 -1.4845 2.1352 -0.9919 2.8129 C 6.9705 17.4355 7.6266 18.2343 8.0311 18.5282 c 1.2135 0.8817 3.3542 -1.7803 3.3179 -3.1668 L 11.3491 9.1962 z m 1.1314 0 L 16.116 6.555 C 16.8999 5.9854 17.8402 5.8779 18.6492 6.4656 c 0.1431 0.104 0.3082 0.2478 0.4269 0.4109 c 0.8815 1.2137 -0.076 4.9995 -1.2897 5.8811 c -0.7319 0.532 -1.5418 0.7084 -2.5228 0.5531 c 0.4195 0.1217 0.7802 0.3398 1.0819 0.654 c 1.0812 1.117 1.4845 2.135 0.9921 2.8128 c -0.4783 0.6583 -1.1342 1.4569 -1.5389 1.7508 c -1.2134 0.8817 -3.3544 -1.78 -3.3178 -3.1669 l -0.0003 -6.1651 z" 
+      stroke={color} strokeWidth="1.5" strokeLinecap="round"/>
     </svg>
   );
 }
@@ -83,11 +80,10 @@ export default function LoginPage() {
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             boxShadow: '0 8px 24px rgba(45,80,22,0.25)',
           }}>
-            <ButterflyMark size={40} color="#F5F1E8" />
+            <ButterflyMark size={50} color="#F5F1E8" />
           </div>
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontFamily: T.fontSerif, fontSize: 32, fontWeight: 500, color: T.ink, letterSpacing: '-0.02em' }}>Lepidoptera</div>
-            <div style={{ fontFamily: T.font, fontSize: 13, color: T.ink2, marginTop: 2, letterSpacing: '0.06em', textTransform: 'uppercase' }}>Field Survey</div>
+            <div style={{ fontFamily: T.fontSerif, fontSize: 32, fontWeight: 500, color: T.ink, letterSpacing: '-0.02em' }}>Unified Butterfly Recorder</div>
           </div>
         </div>
 

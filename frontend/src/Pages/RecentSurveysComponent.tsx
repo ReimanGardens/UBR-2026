@@ -111,10 +111,10 @@ function stateName(code: string) {
   return found ? found[1] : code;
 }
 
-function formatDate(dateStr: string | null | undefined) {
-  if (!dateStr) return '—';
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return dateStr;
+function formatDate(seconds: number | null | undefined) {
+  if (!seconds) return '—';
+  const d = new Date(seconds * 1000);
+  if (isNaN(d.getTime())) return '—';
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
@@ -162,6 +162,7 @@ function MetaChip({ icon, label }: { icon: React.ReactNode; label: string }) {
 // ─── Survey card ──────────────────────────────────────────────────────────────
 
 function SurveyCard({ survey, onDelete }: { survey: Survey; onDelete: (id: number) => void }) {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [details, setDetails] = useState<SurveyDetail[]>([]);
   const [loadingDetails, setLoadingDetails] = useState(false);
@@ -242,7 +243,7 @@ function SurveyCard({ survey, onDelete }: { survey: Survey; onDelete: (id: numbe
             </div>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', marginTop: 8 }}>
-              <MetaChip icon={<CalendarIcon />} label={formatDate(survey.surveyDate)} />
+              <MetaChip icon={<CalendarIcon />} label={formatDate(survey.startTime)} />
               {survey.location && <MetaChip icon={<PinIcon />} label={stateName(survey.location)} />}
               {survey.numRecorders > 0 && (
                 <MetaChip icon={<UsersIcon />} label={`${survey.numRecorders} recorder${survey.numRecorders !== 1 ? 's' : ''}`} />
@@ -324,8 +325,25 @@ function SurveyCard({ survey, onDelete }: { survey: Survey; onDelete: (id: numbe
                 })}
             </div>
           )}
+          <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+            {submitted ? (
+              <button
+                onClick={() => {
+                  localStorage.setItem('surveyId', survey.id.toString());
+                  navigate('/summary');
+                }}
+                style={{
+                  fontFamily: T.font, fontSize: 13, fontWeight: 500, color: T.forest,
+                  background: 'none', border: `1px solid ${T.forest}20`,
+                  borderRadius: T.r.sm, padding: '5px 10px',
+                  cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5,
+                }}
+              >
+                Summary
+              </button>
+              ) : (null)
+            }
 
-          <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-end' }}>
             {confirmDelete ? (
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <span style={{ fontFamily: T.font, fontSize: 13, color: T.ink2 }}>Delete this survey?</span>

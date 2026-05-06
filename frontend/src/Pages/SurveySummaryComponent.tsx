@@ -169,9 +169,17 @@ const SurveySummary = () => {
     fetch(`api/surveys/${id}`)
       .then(r => r.json())
       .then(data => {
+        let sectionNames: string[] = [];
+        for(let i = 0; i < data.numSections; i++) {
+            if(i > data.sections.length || !data.sections[i] || data.sections[i] == "null") {
+                sectionNames[i] = "Section " + String.fromCharCode(65 + Number(i));
+            } else {
+                sectionNames[i] = data.sections[i];
+            }
+        }
         setSurvey({
           name: data.name, type: data.type,
-          numSections: data.numSections, sections: data.sections,
+          numSections: data.numSections, sections: sectionNames,
           description: data.description, numRecorders: data.numRecorders,
           recorderNames: data.recorderNames, location: data.location,
           windSpeed: data.windSpeed, cloudCoverage: data.cloudCoverage,
@@ -244,15 +252,30 @@ const SurveySummary = () => {
     const downloadCSV = (type: string) => {
         switch (type) {
             case ('info'): {
-                let cols = ["name", "type", "numSections", "sections", "description", "numRecorders", "recorderNames", "location", "windSpeed", "cloudCoverage", "temperature", "latitude", "longitude"];
+                let cols = ["name", "type", "numSections"]; 
+                if(survey?.type === "pollard") {
+                    for(let i = 0; i < survey?.numSections; i++) {
+                        cols.push("Section " + String.fromCharCode(65 + Number(i)) + " Name"); 
+                    }
+                }
+                if(survey) {
+                    cols = cols.concat(["description", "numRecorders"]);
+                    for(let i = 0; i < survey?.numRecorders; i++) {
+                        cols.push(`Recorder ${i + 1} Name`); 
+                    } 
+                }
+                cols = cols.concat(["location", "windSpeed", "cloudCoverage", "temperature", "latitude", "longitude"]);
+
                 let surveyInfo = [survey?.name, survey?.type, survey?.numSections, survey?.sections, survey?.description, survey?.numRecorders, survey?.recorderNames, survey?.location, survey?.windSpeed, survey?.cloudCoverage, survey?.temperature, survey?.latitude, survey?.longitude]
                 let csvContent = "data:text/csv;charset=utf-8,"
                 csvContent += cols.join(",") + "\r\n" + surveyInfo.join(",");
                 
                 let encodedUri = encodeURI(csvContent);
                 let link = document.createElement("a");
+                let fileName = `survey_information_${survey?.name.toLowerCase().replace(/ /g,"_")}_${surveyTime.startTime}.csv`; 
                 link.setAttribute("href", encodedUri);
-                link.setAttribute("download", "survey_information.csv");
+                
+                link.setAttribute("download", fileName);
                 document.body.appendChild(link); // Required for FF
 
                 link.click(); 
@@ -275,8 +298,9 @@ const SurveySummary = () => {
                     }
                     let encodedUri = encodeURI(csvContent);
                     let link = document.createElement("a");
+                    let fileName = `survey_sightings_${survey?.name.toLowerCase().replace(/ /g,"_")}_${surveyTime.startTime}.csv`; 
                     link.setAttribute("href", encodedUri);
-                    link.setAttribute("download", "survey_sightings.csv");
+                    link.setAttribute("download", fileName);
                     document.body.appendChild(link); // Required for FF
 
                     link.click(); 
@@ -295,8 +319,9 @@ const SurveySummary = () => {
 
                     let encodedUri = encodeURI(csvContent);
                     let link = document.createElement("a");
+                    let fileName = `survey_locations_${survey?.name.toLowerCase().replace(/ /g,"_")}_${surveyTime.startTime}.csv`; 
                     link.setAttribute("href", encodedUri);
-                    link.setAttribute("download", "survey_locations.csv");
+                    link.setAttribute("download", fileName);
                     document.body.appendChild(link); // Required for FF
 
                     link.click(); 
@@ -305,11 +330,6 @@ const SurveySummary = () => {
             }       
         }
     }
-    
-    const changeSection = (e: React.FocusEvent<HTMLSelectElement>) => {
-            let {name, value} = e.target;
-            setCurSection(Number(value)); 
-        }
 
     useEffect(() => {
         if(localStorage.getItem("surveyId")) {

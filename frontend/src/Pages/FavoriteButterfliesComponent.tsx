@@ -92,6 +92,7 @@ function SpeciesRow({
         )}
       </div>
       <button
+        type="button"
         onClick={() => onToggle(butterfly.id)}
         style={{
           background: 'none', border: 'none', cursor: 'pointer',
@@ -124,6 +125,7 @@ function FamilySection({
   return (
     <div style={{ marginBottom: 6 }}>
       <button
+        type="button"
         onClick={() => setOpen(o => !o)}
         style={{
           width: '100%', textAlign: 'left', background: T.card,
@@ -192,6 +194,7 @@ function SubfamilySection({
   return (
     <div>
       <button
+        type="button"
         onClick={() => setOpen(o => !o)}
         style={{
           width: '100%', textAlign: 'left', background: T.bgDeep,
@@ -348,7 +351,7 @@ const FavoriteButterflies = () => {
 
   // ── Save ─────────────────────────────────────────────────────────────────────
 
-  const handleSave = async (e: React.FormEvent) => {
+  const handleSave = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSaving(true);
     try {
@@ -530,34 +533,38 @@ const FavoriteButterflies = () => {
               )
             )}
           </div>
-        </div>
-
-        {/* Sticky save footer */}
-        <div className="lep-sticky-footer">
-          <button
-            type="submit"
-            disabled={saving}
-            style={{
-              width: '100%', height: 52, borderRadius: T.r.pill,
-              background: saved ? '#2A7A35' : T.forest,
-              border: 'none', cursor: saving ? 'not-allowed' : 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-              fontFamily: T.fontDisplay, fontSize: 17, fontWeight: 600, color: '#fff',
-              letterSpacing: '-0.01em',
-              boxShadow: '0 4px 16px rgba(45,80,22,0.25)',
-              transition: 'background 0.2s',
-            }}
-          >
-            {saved ? (
-              <><CheckIcon /> Saved</>
-            ) : saving ? (
-              'Saving…'
-            ) : pendingChanges > 0 ? (
-              `Save ${pendingChanges} change${pendingChanges !== 1 ? 's' : ''}`
-            ) : (
-              'Done'
-            )}
-          </button>
+          {/* Sticky save footer*/}
+            <div style={{
+            position: 'sticky', bottom: 0, left: 0, right: 0,
+            padding: '16px 20px 16px', background: T.bg,
+            borderTop: `1px solid ${T.line}`,
+            zIndex: 100
+            }}>
+            <button
+                type="submit"
+                disabled={saving}
+                style={{
+                width: '100%', height: 52, borderRadius: T.r.pill,
+                background: saved ? '#2A7A35' : T.forest,
+                border: 'none', cursor: saving ? 'not-allowed' : 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                fontFamily: T.fontDisplay, fontSize: 17, fontWeight: 600, color: '#fff',
+                letterSpacing: '-0.01em',
+                boxShadow: '0 4px 16px rgba(45,80,22,0.25)',
+                transition: 'background 0.2s',
+                }}
+            >
+                {saved ? (
+                <><CheckIcon /> Saved</>
+                ) : saving ? (
+                'Saving…'
+                ) : pendingChanges > 0 ? (
+                `Save ${pendingChanges} change${pendingChanges !== 1 ? 's' : ''}`
+                ) : (
+                'Done'
+                )}
+            </button>
+            </div>
         </div>
       </form>
     </div>
