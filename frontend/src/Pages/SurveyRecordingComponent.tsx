@@ -254,9 +254,9 @@ const SurveyRecording = () => {
     setLocationsTracked(prev => [...prev, new SurveyLocation(secondsElapsed, location)]);
   };
 
-  // Geolocation every 10s
+  // Geolocation every 2 minutes
   useEffect(() => {
-    if (secondsElapsed > 0 && secondsElapsed % 10 === 0) {
+    if (secondsElapsed > 0 && secondsElapsed % 120 === 0) {
       navigator.geolocation.getCurrentPosition(pushLocation);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

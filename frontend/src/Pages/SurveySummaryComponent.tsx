@@ -103,7 +103,7 @@ const SurveySummary = () => {
             <Map defaultZoom={15} defaultCenter={{lat: meanLat, lng: meanLng}} mapId="d8fafa87f8f6da3abba375ce">
                 <Polyline path={routePath} strokeColor={T.forestDeep}/>
                 {locations.map((loc, idx) => (
-                    <AdvancedMarker key={idx} position={{lat: loc.latitude, lng: loc.longitude}} title="buh">
+                    <AdvancedMarker key={idx} position={{lat: loc.latitude, lng: loc.longitude}}>
                         <Pin
                             background={'#0f9d58'}
                             borderColor={'#006425'}
@@ -128,8 +128,8 @@ const SurveySummary = () => {
     }
 
     const secondsToDate = (seconds: number) => {
-        let date = new Date(1970, 0, 0);
-        date.setSeconds(seconds);
+        let date = new Date(seconds * 1000);
+
         return date.toLocaleString();
     }
 
