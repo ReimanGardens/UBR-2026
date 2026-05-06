@@ -172,6 +172,7 @@ const SurveyForm = () => {
   const [step, setStep] = useState(0);
   const [surveyData, setSurveyData] = useState<SurveyData>(initialSurveyData);
   const [surveyUnits, setSurveyUnits] = useState<SurveyUnits>(initialSurveyUnits);
+  const [locationWorking, setLocationWorking] = useState<'unknown' | 'working' | 'not-working'>('unknown');
 
   const navigate = useNavigate();
 
@@ -208,6 +209,7 @@ const SurveyForm = () => {
 
   const submitSurvey = async () => {
     const coords = await getCurrentLocation();
+    setLocationWorking(coords ? 'working' : 'not-working');
     const weatherStart = coords ? await getCurrentWeather(coords.latitude, coords.longitude) : null;
 
     const windSpeed =
@@ -298,6 +300,19 @@ const SurveyForm = () => {
     };
     fetchSettings();
   }, [userId]);
+
+  useEffect(() => {
+    if (!navigator?.geolocation) {
+      setLocationWorking('not-working');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      () => setLocationWorking('working'),
+      () => setLocationWorking('not-working'),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }, []);
+
 
   const steps = [
     { id: 'basics', label: 'Basics' },
@@ -496,6 +511,10 @@ const SurveyForm = () => {
           {/* Step 3: Conditions */}
           {step === 3 && (
             <>
+              <div style={{ marginBottom: 14, padding: '12px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, borderRadius: T.r.md, background: locationWorking === 'working' ? '#E7F3FF' : locationWorking === 'not-working' ? '#FEEAEA' : T.card, border: `1px solid ${locationWorking === 'working' ? '#7DB7FF' : locationWorking === 'not-working' ? '#E08A8A' : T.line}`, color: locationWorking === 'working' ? '#1B5E99' : locationWorking === 'not-working' ? '#8F2626' : T.ink2 }}>
+                <span>{locationWorking === 'working' ? 'Location working' : locationWorking === 'not-working' ? 'Location not working' : 'Checking location…'}</span>
+                {locationWorking === 'not-working' && <span style={{ fontSize: 12, opacity: 0.85 }}>Enable GPS or allow location access.</span>}
+              </div>
               <FieldWrap label="Location">
                 <SelectInput
                   value={surveyData.location}
