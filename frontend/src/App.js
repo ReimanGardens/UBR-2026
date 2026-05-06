@@ -9,6 +9,7 @@ import SettingsPage from './Pages/SettingsPageComponent.js';
 import AdminPage from './Pages/AdminPageComponent.js';
 import AnalyticsPage from './Pages/AnalyticsPageComponent.tsx';
 import RecentSurveys from './Pages/RecentSurveysComponent.tsx';
+import ExportPage from './Pages/ExportPageComponent.tsx';
 
 function App() {
   return (
@@ -22,6 +23,7 @@ function App() {
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/analytics" element={<AnalyticsPage />} />
         <Route path="/surveys" element={<RecentSurveys />} />
+        <Route path="/export" element={<ExportPage />} />
       </Routes>
     </BrowserRouter>
   );

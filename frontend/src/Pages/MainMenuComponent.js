@@ -26,6 +26,15 @@ function SettingsIcon({ size = 22, color = 'currentColor' }) {
   );
 }
 
+function ExportIcon({ size = 22, color = 'currentColor' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <path d="M12 3v13M7 11l5 5 5-5" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M3 21h18" stroke={color} strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function ShieldIcon({ size = 22, color = 'currentColor' }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -129,6 +138,7 @@ export default function MainMenu() {
         <div style={{ fontFamily: T.font, fontSize: 12, fontWeight: 600, color: T.ink2, letterSpacing: '0.08em', textTransform: 'uppercase', margin: '24px 4px 10px' }}>More</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {tile('Recent surveys', 'View and manage past surveys', <ListIcon size={22} />, T.forest, () => navigate("/surveys"))}
+          {tile('Export data', 'Download as CSV or JSON', <ExportIcon size={22} />, T.honey, () => navigate("/export"))}
           {tile('Settings', 'Defaults, units, sections', <SettingsIcon size={22} />, T.honey, () => navigate("/settings"))}
           {tile('Admin', 'Manage species library', <ShieldIcon size={22} />, '#3F4440', () => navigate("/admin"))}
         </div>
