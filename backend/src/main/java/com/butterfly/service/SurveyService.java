@@ -56,6 +56,7 @@ public class SurveyService {
         Survey survey = new Survey();
         survey.setUser(user);
         survey.setName(request.getName());
+        survey.setNumSections(request.getNumSections());
         survey.setSections(request.getSections());
         survey.setType(request.getType());
         survey.setDescription(request.getDescription());
