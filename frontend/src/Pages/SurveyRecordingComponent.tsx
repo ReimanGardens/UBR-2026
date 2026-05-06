@@ -279,7 +279,7 @@ const SurveyRecording = () => {
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("user") as string);
     const survey = JSON.parse(localStorage.getItem("survey") as string);
-    if (user?.userId) { setUserId(user.userId); } else { navigate("/"); return; }
+    if (user?.userId) { setUserId(user.userId); } else { localStorage.clear(); navigate("/"); return; }
     if (survey?.type) {
       setSurveyType(survey.type);
       setStateLocation(survey.location || '');

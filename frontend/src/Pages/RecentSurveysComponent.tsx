@@ -421,6 +421,13 @@ export default function RecentSurveys() {
       .finally(() => setLoading(false));
   }, [userId]);
 
+  useEffect(() => {
+    if(localStorage.getItem("user") == null) {
+      localStorage.clear();
+      navigate("/");
+    }
+  }, [])
+
   function handleDelete(id: number) {
     setSurveys(s => s.filter(sv => sv.id !== id));
   }

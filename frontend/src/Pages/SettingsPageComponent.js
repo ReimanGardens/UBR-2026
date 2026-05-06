@@ -140,7 +140,10 @@ export default function SettingsPageComponent() {
     const fetchSettings = async () => {
       try {
         const user = JSON.parse(localStorage.getItem("user"));
-        if (!user?.userId) return;
+        if (!user?.userId) {
+          localStorage.clear();
+          navigate("/");
+        };
         const response = await fetch(`api/users/${user.userId}/settings`);
         if (!response.ok) throw new Error("No settings found");
         const data = await response.json();

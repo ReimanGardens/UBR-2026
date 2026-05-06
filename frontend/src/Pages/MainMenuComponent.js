@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { T } from "../tokens";
+import { useEffect } from "react";
 
 function ArrowRight({ size = 20, color = 'currentColor' }) {
   return (
@@ -59,8 +60,7 @@ export default function MainMenu() {
   const initials = (user?.firstName?.[0] || 'S') + (user?.lastName?.[0] || '');
 
   const logout = () => {
-    localStorage.removeItem("user");
-    localStorage.removeItem("survey");
+    localStorage.clear();
     navigate("/");
   };
 
@@ -86,6 +86,12 @@ export default function MainMenu() {
       <span style={{ color: T.ink3 }}><ArrowRight size={20} /></span>
     </button>
   );
+
+  useEffect(() => {
+    if(localStorage.getItem("user") == null) {
+      logout();
+    }
+  }, [])
 
   return (
     <div className="lep-page">

@@ -109,7 +109,10 @@ export default function AdminPageComponent() {
 
   // ── Init ───────────────────────────────────────────────────────────────────
   useEffect(() => {
-    if (!user?.userId) { navigate("/login"); return; }
+    if (!user?.userId) { 
+      localStorage.clear();
+      navigate("/");
+    }
     if (user?.admin) {
       fetchButterflies();
       fetchUsers();

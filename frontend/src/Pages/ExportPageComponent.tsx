@@ -293,6 +293,13 @@ export default function ExportPage() {
       .finally(() => setLoadingSurveys(false));
   }, [userId]);
 
+  useEffect(() => {
+      if(localStorage.getItem("user") == null) {
+        localStorage.clear();
+        navigate("/")
+      }
+  }, [])
+
   const matchingSurveys = allSurveys.filter(s => inDateRange(s, fromDate, toDate));
 
   const handleExport = useCallback(async () => {

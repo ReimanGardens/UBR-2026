@@ -122,15 +122,6 @@ export default function LoginPage() {
             {mode === 'login' ? 'Sign in' : 'Create account'}
           </button>
         </form>
-
-        <div style={{ textAlign: 'center', marginTop: 14 }}>
-          <button onClick={() => navigate("/menu")} style={{
-            background: 'none', border: 'none', color: T.ink2,
-            fontFamily: T.font, fontSize: 14, cursor: 'pointer', padding: 12,
-          }}>
-            Continue as guest →
-          </button>
-        </div>
       </div>
     </div>
   );
