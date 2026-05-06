@@ -124,16 +124,6 @@ export default function MainMenu() {
           </div>
         </button>
 
-        {/* Stats strip */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginTop: 16 }}>
-          {[['–', 'surveys'], ['–', 'sightings'], ['–', 'species']].map(([n, l]) => (
-            <div key={l} style={{ background: T.card, border: `1px solid ${T.line}`, borderRadius: T.r.md, padding: 12 }}>
-              <div style={{ fontFamily: T.fontDisplay, fontSize: 22, fontWeight: 600, color: T.ink, letterSpacing: '-0.02em' }}>{n}</div>
-              <div style={{ fontFamily: T.font, fontSize: 11, color: T.ink2, marginTop: 1 }}>{l}</div>
-            </div>
-          ))}
-        </div>
-
         {/* Nav tiles */}
         <div style={{ fontFamily: T.font, fontSize: 12, fontWeight: 600, color: T.ink2, letterSpacing: '0.08em', textTransform: 'uppercase', margin: '24px 4px 10px' }}>More</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

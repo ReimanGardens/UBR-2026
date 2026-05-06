@@ -1,5 +1,5 @@
 import '../App.css';
-import React, { useEffect, useState } from 'react';
+import React, { JSX, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { APIProvider, Map, Polyline, AdvancedMarker, Pin } from '@vis.gl/react-google-maps';
 import { T, US_STATES, familyColor } from '../tokens';
@@ -34,8 +34,8 @@ const DownloadIcon = () => (
 
 const ButterflyIcon = ({ size = 14, color = 'currentColor' }: { size?: number; color?: string }) => (
   <svg width={size} height={size} viewBox="0 0 40 40" fill="none">
-    <path d="M20 8c-3-4-9-5-12-2s-2 9 1 11c2 1 5 1 7 0 0 3 1 6 4 8 3-2 4-5 4-8 2 1 5 1 7 0 3-2 4-8 1-11s-9-2-12 2z" fill={color} opacity="0.9" />
-    <path d="M20 8v22" stroke={color} strokeWidth="2" strokeLinecap="round" opacity="0.35" />
+    <path d="M 19.6604 10.6914 L 11.4803 4.7485 c -1.7632 -1.2812 -3.8792 -1.5234 -5.6996 -0.2011 C 5.4596 4.7814 5.088 5.105 4.821 5.4723 c -1.9839 2.7305 0.1707 11.2487 2.9011 13.2324 c 1.6467 1.1966 3.4695 1.5935 5.677 1.2443 c -0.9448 0.2741 -1.7554 0.7642 -2.4349 1.471 c -2.4324 2.513 -3.3402 4.8042 -2.2317 6.3291 C 9.8087 29.2298 11.2848 31.0271 12.1949 31.6885 c 2.7305 1.9839 7.5469 -4.0056 7.4652 -7.1253 L 19.6604 10.6914 z m 2.5457 0 L 30.386 4.7487 C 32.1497 3.4672 34.2655 3.2254 36.0857 4.5476 c 0.3221 0.234 0.6935 0.5575 0.9605 0.9244 c 1.9833 2.7308 -0.171 11.2488 -2.9019 13.2324 c -1.6467 1.197 -3.4691 1.5939 -5.6763 1.2444 c 0.9438 0.2737 1.7554 0.7646 2.4344 1.4715 c 2.4327 2.5133 3.3402 4.8037 2.2323 6.3288 c -1.0762 1.4811 -2.552 3.2781 -3.4625 3.9393 c -2.7302 1.9839 -7.5474 -4.005 -7.465 -7.1256 l -0.0006 -13.8715 z" 
+      stroke={color} strokeWidth="1.5" strokeLinecap="round"/>
   </svg>
 );
 
@@ -80,7 +80,7 @@ const MapPinIcon = () => (
 
 function formatTimestamp(ms: number | null | undefined) {
   if (!ms) return '—';
-  return new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return new Date(ms * 1000).toLocaleString('en-US');
 }
 
 function formatElapsed(seconds: number | null | undefined) {
@@ -160,6 +160,8 @@ const SurveySummary = () => {
   const [locations, setLocations] = useState<SurveyLocation[]>([]);
   const [activeView, setActiveView] = useState<'summary' | 'butterflies'>('summary');
   const [curSection, setCurSection] = useState(0);
+  
+  const [map, setMap] = useState<JSX.Element>();
 
   // ── Data loading ────────────────────────────────────────────────────────────
 
@@ -239,27 +241,9 @@ const SurveySummary = () => {
         );
     }
 
-    const getTotalSightings = () => {
-        if(surveySightings) {
-            let sum = 0;
-            for(let i = 0; i < surveySightings.length; i++) {
-                sum += surveySightings[i].sightings.total;
-            }
-            return sum;
-        } else {
-            return 0;
-        }
-    }
-
-    const secondsToDate = (seconds: number) => {
-        let date = new Date(seconds * 1000);
-
-        return date.toLocaleString();
-    }
-
-    const downloadCSV = (info: number) => {
-        switch (info) {
-            case (0): {
+    const downloadCSV = (type: string) => {
+        switch (type) {
+            case ('info'): {
                 let cols = ["name", "type", "numSections", "sections", "description", "numRecorders", "recorderNames", "location", "windSpeed", "cloudCoverage", "temperature", "latitude", "longitude"];
                 let surveyInfo = [survey?.name, survey?.type, survey?.numSections, survey?.sections, survey?.description, survey?.numRecorders, survey?.recorderNames, survey?.location, survey?.windSpeed, survey?.cloudCoverage, survey?.temperature, survey?.latitude, survey?.longitude]
                 let csvContent = "data:text/csv;charset=utf-8,"
@@ -274,7 +258,7 @@ const SurveySummary = () => {
                 link.click(); 
                 break;
             }
-            case (1): {
+            case ('sightings'): {
                 let cols = ["id", "commonName", "scientificName", "commonFamilyName", "scientificFamilyName", "commonSubfamilyName", "scientificSubfamilyName"];
                 if(survey?.type === "pollard") {
                     for(let i = 0; i < survey?.numSections; i++) {
@@ -284,9 +268,9 @@ const SurveySummary = () => {
                 cols.push("total");
                 let csvContent = "data:text/csv;charset=utf-8,"
                 csvContent += cols.join(",") + "\r\n"
-                if(surveySightings) {
-                    for(let i = 0; i < surveySightings.length; i++) {
-                        let sightingInfo = [surveySightings[i].butterfly.id, surveySightings[i].butterfly.commonName, surveySightings[i].butterfly.scientificName, surveySightings[i].butterfly.commonFamilyName, surveySightings[i].butterfly.scientificFamilyName, surveySightings[i].butterfly.commonSubfamilyName, surveySightings[i].butterfly.scientificSubfamilyName, surveySightings[i].sightings.sectionSightings, surveySightings[i].sightings.total]
+                if(sightings) {
+                    for(let i = 0; i < sightings.length; i++) {
+                        let sightingInfo = [sightings[i].butterfly.id, sightings[i].butterfly.commonName, sightings[i].butterfly.scientificName, sightings[i].butterfly.commonFamilyName, sightings[i].butterfly.scientificFamilyName, sightings[i].butterfly.commonSubfamilyName, sightings[i].butterfly.scientificSubfamilyName, sightings[i].sightings.sectionSightings, sightings[i].sightings.total]
                         csvContent += sightingInfo + "\r\n";
                     }
                     let encodedUri = encodeURI(csvContent);
@@ -299,13 +283,13 @@ const SurveySummary = () => {
                 }
                 break;
             }
-            case (2): {
+            case ('locations'): {
                 let cols = ["time", "latitude", "longitude"];
                 let csvContent = "data:text/csv;charset=utf-8,"
                 csvContent += cols.join(",") + "\r\n"
-                if(surveyLocations) {
-                    for(let i = 0; i < surveyLocations.length; i++) {
-                        let locationInfo = [surveyLocations[i].time, surveyLocations[i].latitude, surveyLocations[i].longitude];
+                if(locations) {
+                    for(let i = 0; i < locations.length; i++) {
+                        let locationInfo = [locations[i].time, locations[i].latitude, locations[i].longitude];
                         csvContent += locationInfo + "\r\n";
                     }
 
@@ -321,28 +305,10 @@ const SurveySummary = () => {
             }       
         }
     }
-
-    const addSectionOptions = () => {
-            const newSectionOption = (index: number) => {
-                return(
-                    <option className="dropdown-item" value={String(index)}>{String.fromCharCode(65 + Number(index))}</option>
-                )
-            }
-            if(survey?.type == "pollard") {
-                let modifySectionOptions = new Array<JSX.Element>();
-                for(let i = 0; i < survey.numSections; i++) {
-                    modifySectionOptions.push(newSectionOption(i));
-                }
-                setSectionOptions(modifySectionOptions);
-                (document.getElementById("currentSection") as HTMLElement).style.display = "block";
-            } else{
-                (document.getElementById("currentSection") as HTMLElement).style.display = "none";
-            }
-        }
     
     const changeSection = (e: React.FocusEvent<HTMLSelectElement>) => {
             let {name, value} = e.target;
-            setCurrentSection(Number(value)); 
+            setCurSection(Number(value)); 
         }
 
     useEffect(() => {
@@ -357,10 +323,10 @@ const SurveySummary = () => {
     }, []);
 
     useEffect(() => {
-        if (surveyLocations && surveyLocations.length > 0) {
-            initMap(surveyLocations);
+        if (locations && locations.length > 0) {
+            initMap(locations);
         }
-    }, [surveyLocations]);
+    }, [locations]);
 
   const mapContent = locations.length > 0 ? (() => {
     const meanLat = locations.reduce((s, l) => s + l.latitude, 0) / locations.length;
@@ -377,43 +343,6 @@ const SurveySummary = () => {
       </Map>
     );
   })() : null;
-
-  // ── CSV downloads ───────────────────────────────────────────────────────────
-
-  const downloadCSV = (type: 'info' | 'sightings' | 'locations') => {
-    let csv = 'data:text/csv;charset=utf-8,';
-    let filename = '';
-
-    if (type === 'info') {
-      const cols = ['name', 'type', 'location', 'numRecorders', 'windSpeed', 'cloudCoverage', 'temperature', 'latitude', 'longitude'];
-      const vals = [survey?.name, survey?.type, survey?.location, survey?.numRecorders, survey?.windSpeed, survey?.cloudCoverage, survey?.temperature, survey?.latitude, survey?.longitude];
-      csv += cols.join(',') + '\r\n' + vals.join(',');
-      filename = 'survey_info.csv';
-    } else if (type === 'sightings') {
-      const cols = ['commonName', 'scientificName', 'family', 'subfamily', 'total'];
-      if (survey?.type === 'pollard') {
-        for (let i = 0; i < (survey?.numSections ?? 0); i++) cols.push(String.fromCharCode(65 + i));
-      }
-      csv += cols.join(',') + '\r\n';
-      sightings.forEach(({ butterfly: b, sightings: s }) => {
-        const row = [b.commonName, b.scientificName, b.commonFamilyName, b.commonSubfamilyName, s.total];
-        if (survey?.type === 'pollard') row.push(...(s.sectionSightings ?? []));
-        csv += row.join(',') + '\r\n';
-      });
-      filename = 'survey_sightings.csv';
-    } else {
-      csv += 'time,latitude,longitude\r\n';
-      locations.forEach(l => { csv += `${l.time},${l.latitude},${l.longitude}\r\n`; });
-      filename = 'survey_locations.csv';
-    }
-
-    const link = document.createElement('a');
-    link.setAttribute('href', encodeURI(csv));
-    link.setAttribute('download', filename);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
 
   // ── Derived data ─────────────────────────────────────────────────────────────
 

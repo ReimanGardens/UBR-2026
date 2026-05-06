@@ -202,7 +202,7 @@ export default function SettingsPageComponent() {
             </FieldWrap>
             <FieldWrap label="Survey type">
               <Segmented value={settings.surveyType} onChange={v => set('surveyType', v)}
-                options={[{ value: 'pollard', label: 'Pollard' }, { value: 'meandering', label: 'Meander' }]} />
+                options={[{ value: 'pollard', label: 'Pollard' }, { value: 'meandering', label: 'Meandering' }, { value: 'incidental', label: 'Incidental' }]} />
             </FieldWrap>
             <FieldWrap label="Default location" hint="Filters species list">
               <SelectInput value={settings.location} onChange={e => set('location', e.target.value)} leadingIcon={<PinIcon />}>
@@ -216,10 +216,6 @@ export default function SettingsPageComponent() {
             <FieldWrap label="Number of sections" hint={`A through ${String.fromCharCode(64 + Number(settings.numSections))}`}>
               <Stepper value={Number(settings.numSections)} onChange={v => set('numSections', v)} min={1} max={15} />
             </FieldWrap>
-            <FieldWrap label="Section labels">
-              <Segmented value={settings.sectionType} onChange={v => set('sectionType', v)}
-                options={[{ value: 'alpha', label: 'A · B · C' }, { value: 'numeric', label: '1 · 2 · 3' }]} />
-            </FieldWrap>
           </>)}
 
           <SectionLabel>Units</SectionLabel>
@@ -230,10 +226,7 @@ export default function SettingsPageComponent() {
             </FieldWrap>
             <FieldWrap label="Wind speed">
               <Segmented value={settings.windType} onChange={v => set('windType', v)}
-                options={[{ value: 'numeric', label: 'mph / kph' }, { value: 'beaufort', label: 'Beaufort' }]} />
-            </FieldWrap>
-            <FieldWrap label="Viewing radius (m)">
-              <Stepper value={Number(settings.viewingRadius)} onChange={v => set('viewingRadius', v)} min={1} max={100} />
+                options={[{ value: 'mph', label: 'mph' }, { value: 'kph', label: 'kph' }]} />
             </FieldWrap>
           </>)}
         </div>

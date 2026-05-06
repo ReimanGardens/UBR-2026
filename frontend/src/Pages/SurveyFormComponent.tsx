@@ -289,7 +289,7 @@ const SurveyForm = () => {
         }));
         setSurveyUnits(prev => ({
           temperatureUnit: settings.temperatureUnit === "F" ? "fahrenheit" : "celsius",
-          windSpeedUnit: settings.windType === "beaufort" ? "mph" : "kph",
+          windSpeedUnit: settings.windType === "mph" ? "mph" : "kph",
         }));
       } catch (err) {
         console.error("Failed to load settings:", err);
