@@ -23,6 +23,8 @@ interface ButterflySpecies {
   scientificName: string;
   commonFamilyName: string;
   scientificFamilyName: string;
+  commonSubfamilyName: string;
+  scientificSubfamilyName: string;
 }
 
 interface ButterflySighting {
@@ -37,6 +39,10 @@ interface ButterflySighting {
   butterflyName: string;
   scientificName: string;
   familyName: string;
+  commonFamilyName: string;
+  scientificFamilyName: string;
+  commonSubfamilyName: string;
+  scientificSubfamilyName: string;
 }
 
 interface FilterData {
@@ -107,11 +113,62 @@ const PIE_PALETTE = [
   '#3D6B8C', '#7A5C3A', '#5E4A7A', '#2E6B5E', '#8C4A2E',
 ];
 
+const WEATHER_GROUPS = [
+  { label: 'Sunny / Clear', terms: ['sunny', 'clear', 'fair'] },
+  { label: 'Partly Cloudy', terms: ['partly cloudy', 'partly sunny', 'few clouds', 'scattered clouds'] },
+  { label: 'Cloudy / Overcast', terms: ['cloudy', 'mostly cloudy', 'overcast', 'broken clouds'] },
+  { label: 'Rain', terms: ['rain', 'drizzle', 'shower', 'sprinkle'] },
+  { label: 'Storms', terms: ['storm', 'thunder', 'lightning'] },
+  { label: 'Snow / Ice', terms: ['snow', 'sleet', 'ice', 'freezing', 'flurries'] },
+  { label: 'Fog / Haze', terms: ['fog', 'haze', 'mist', 'smoke'] },
+  { label: 'Windy', terms: ['wind', 'breezy', 'gust'] },
+];
+
+const normalizeDate = (value: string | null | undefined) => {
+  if (!value) return '';
+  return new Date(value).toISOString().split('T')[0];
+};
+
+const parseWeather = (value: string | null | undefined) => {
+  if (!value) return null;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+};
+
+const getWeatherDescription = (weather: any) => {
+  if (!weather || typeof weather !== 'object') return '';
+  return String(weather.description ?? weather.text ?? '').trim();
+};
+
+const getWeatherGroup = (description: string) => {
+  const normalized = description.toLowerCase();
+  return WEATHER_GROUPS.find(group => group.terms.some(term => normalized.includes(term)))?.label ?? description;
+};
+
+const isUnknownSpeciesName = (name: string) => !name || name.toLowerCase() === 'unknown';
+
+const taxonomyPair = (commonName: string, scientificName: string) =>
+  [commonName || 'Unknown', scientificName || 'Unknown'].join(' / ');
+
+const analyticsSpeciesLabel = (sp: {
+  name: string;
+  commonFamily: string;
+  scientificFamily: string;
+  commonSubfamily: string;
+  scientificSubfamily: string;
+}) => {
+  if (!isUnknownSpeciesName(sp.name)) return sp.name;
+  const shortName = sp.commonSubfamily || sp.commonFamily || sp.scientificSubfamily || sp.scientificFamily || 'Unknown';
+  return `UK/${shortName}`;
+};
+
 // ─── Main component ───────────────────────────────────────────────────────────
 
 const AnalyticsPage = () => {
   const user = JSON.parse(localStorage.getItem("user") || "{}");
-  const userId = user?.userId;
   const navigate = useNavigate();
   const [sightings, setSightings] = useState<ButterflySighting[]>([]);
   const [loading, setLoading] = useState(true);
@@ -127,11 +184,6 @@ const AnalyticsPage = () => {
   });
 
   // ── Data fetching (unchanged logic) ────────────────────────────────────────
-
-  const normalizeDate = (value: string | null | undefined) => {
-    if (!value) return '';
-    return new Date(value).toISOString().split('T')[0];
-  };
 
   useEffect(() => {
     if(!user) {
@@ -168,11 +220,15 @@ const AnalyticsPage = () => {
                 sectionSightings: detail.sectionSightings ?? null,
                 surveyDate: normalizeDate(survey.surveyDate),
                 location: survey.location ?? 'Unknown',
-                weatherStart: JSON.parse(survey.weatherStart) ?? null,
-                weatherEnd: JSON.parse(survey.weatherEnd) ?? null,
+                weatherStart: parseWeather(survey.weatherStart),
+                weatherEnd: parseWeather(survey.weatherEnd),
                 butterflyName: butterflyInfo?.commonName ?? `Species ${speciesId}`,
                 scientificName: butterflyInfo?.scientificName ?? 'Unknown',
                 familyName: butterflyInfo?.commonFamilyName ?? butterflyInfo?.scientificFamilyName ?? 'Unknown',
+                commonFamilyName: butterflyInfo?.commonFamilyName ?? 'Unknown',
+                scientificFamilyName: butterflyInfo?.scientificFamilyName ?? 'Unknown',
+                commonSubfamilyName: butterflyInfo?.commonSubfamilyName ?? 'Unknown',
+                scientificSubfamilyName: butterflyInfo?.scientificSubfamilyName ?? 'Unknown',
               };
             });
           } catch {
@@ -199,8 +255,8 @@ const AnalyticsPage = () => {
     if (filters.selectedStates.length > 0 && !filters.selectedStates.includes(s.location)) return false;
     if (filters.selectedSpecies.length > 0 && !filters.selectedSpecies.includes(s.speciesId)) return false;
     if (filters.weatherCondition) {
-      const desc = typeof s.weatherStart === 'object' ? (s.weatherStart?.description ?? s.weatherStart?.text ?? '') : '';
-      if (!desc.toLowerCase().includes(filters.weatherCondition.toLowerCase())) return false;
+      const descriptions = [getWeatherDescription(s.weatherStart), getWeatherDescription(s.weatherEnd)];
+      if (!descriptions.some(desc => getWeatherGroup(desc) === filters.weatherCondition)) return false;
     }
     return true;
   }), [sightings, filters]);
@@ -210,11 +266,31 @@ const AnalyticsPage = () => {
     [filteredSightings]);
 
   const top10Species = useMemo(() => {
-    const map = new Map<number, { id: number; name: string; scientific: string; family: string; total: number }>();
+    const map = new Map<number, {
+      id: number;
+      name: string;
+      scientific: string;
+      family: string;
+      commonFamily: string;
+      scientificFamily: string;
+      commonSubfamily: string;
+      scientificSubfamily: string;
+      total: number;
+    }>();
     filteredSightings.forEach(s => {
       const ex = map.get(s.speciesId);
       if (ex) { ex.total += s.total || 0; }
-      else map.set(s.speciesId, { id: s.speciesId, name: s.butterflyName, scientific: s.scientificName, family: s.familyName, total: s.total || 0 });
+      else map.set(s.speciesId, {
+        id: s.speciesId,
+        name: s.butterflyName,
+        scientific: s.scientificName,
+        family: s.familyName,
+        commonFamily: s.commonFamilyName,
+        scientificFamily: s.scientificFamilyName,
+        commonSubfamily: s.commonSubfamilyName,
+        scientificSubfamily: s.scientificSubfamilyName,
+        total: s.total || 0,
+      });
     });
     return Array.from(map.values()).sort((a, b) => b.total - a.total).slice(0, 10);
   }, [filteredSightings]);
@@ -236,13 +312,32 @@ const AnalyticsPage = () => {
 
   const uniqueSpecies = useMemo(() => {
     const map = new Map<number, { id: number; name: string; scientific: string }>();
-    sightings.forEach(s => { if (s.speciesId) map.set(s.speciesId, { id: s.speciesId, name: s.butterflyName, scientific: s.scientificName }); });
+    sightings.forEach(s => {
+      if (s.speciesId) map.set(s.speciesId, {
+        id: s.speciesId,
+        name: analyticsSpeciesLabel({
+          name: s.butterflyName,
+          commonFamily: s.commonFamilyName,
+          scientificFamily: s.scientificFamilyName,
+          commonSubfamily: s.commonSubfamilyName,
+          scientificSubfamily: s.scientificSubfamilyName,
+        }),
+        scientific: s.scientificName,
+      });
+    });
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
   }, [sightings]);
 
+  const uniqueWeatherConditions = useMemo(() =>
+    Array.from(new Set(
+      sightings.flatMap(s => [getWeatherDescription(s.weatherStart), getWeatherDescription(s.weatherEnd)])
+        .filter(Boolean)
+        .map(getWeatherGroup)
+    )).sort((a, b) => a.localeCompare(b)),
+    [sightings]);
+
   const calculateScale = (max: number) => max > 10000 ? 100 : max > 1000 ? 10 : 1;
   const top10Scale = useMemo(() => calculateScale(top10Species.reduce((m, i) => Math.max(m, i.total), 0)), [top10Species]);
-  const stateScale = useMemo(() => calculateScale(butterfliesByState.reduce((m, i) => Math.max(m, i.count), 0)), [butterfliesByState]);
 
   // ── Filter handlers ────────────────────────────────────────────────────────
 
@@ -291,7 +386,7 @@ const AnalyticsPage = () => {
         padding: 10,
         callbacks: {
           label: (ctx: any) => {
-            const v = typeof ctx.parsed === 'number' ? ctx.parsed : ctx.parsed?.y ?? ctx.parsed?.x ?? 0;
+            const v = typeof ctx.raw === 'number' ? ctx.raw : 0;
             const scale = ctx.dataset.label?.includes('(x') ? Number(ctx.dataset.label.match(/x(\d+)/)?.[1] ?? 1) : 1;
             return `  ${(v * scale).toLocaleString()} butterflies`;
           },
@@ -301,7 +396,7 @@ const AnalyticsPage = () => {
   };
 
   const top10ChartData = {
-    labels: top10Species.map(i => i.name),
+    labels: top10Species.map(i => analyticsSpeciesLabel(i)),
     datasets: [{
       label: top10Scale > 1 ? `Butterflies Seen (x${top10Scale})` : 'Butterflies Seen',
       data: top10Species.map(i => Math.round(i.total / top10Scale)),
@@ -313,7 +408,7 @@ const AnalyticsPage = () => {
   };
 
   const pieChartData = {
-    labels: top10Species.map(i => i.name),
+    labels: top10Species.map(i => analyticsSpeciesLabel(i)),
     datasets: [{
       data: top10Species.map(i => i.total),
       backgroundColor: PIE_PALETTE.slice(0, top10Species.length),
@@ -325,8 +420,8 @@ const AnalyticsPage = () => {
   const stateChartData = {
     labels: butterfliesByState.map(i => i.state),
     datasets: [{
-      label: stateScale > 1 ? `Butterflies Seen (x${stateScale})` : 'Butterflies Seen',
-      data: butterfliesByState.map(i => Math.round(i.count / stateScale)),
+      label: 'Butterflies Seen',
+      data: butterfliesByState.map(i => i.count),
       backgroundColor: 'rgba(217,150,46,0.75)',
       borderColor: T.honey,
       borderWidth: 1,
@@ -429,18 +524,21 @@ const AnalyticsPage = () => {
 
               {/* Weather */}
               <SectionLabel>Weather condition</SectionLabel>
-              <input
-                type="text"
-                placeholder="e.g. Sunny, Cloudy…"
+              <select
                 value={filters.weatherCondition}
                 onChange={e => setFilters(prev => ({ ...prev, weatherCondition: e.target.value }))}
                 style={{
                   width: '100%', boxSizing: 'border-box', height: 40, padding: '0 12px',
-                  fontFamily: T.font, fontSize: 14, color: T.ink,
+                  fontFamily: T.font, fontSize: 14, color: filters.weatherCondition ? T.ink : T.ink3,
                   background: T.bg, border: `1px solid ${T.line}`,
                   borderRadius: T.r.sm, outline: 'none',
                 }}
-              />
+              >
+                <option value="">All weather conditions</option>
+                {uniqueWeatherConditions.map(condition => (
+                  <option key={condition} value={condition}>{condition}</option>
+                ))}
+              </select>
 
               {/* States */}
               {uniqueStates.length > 0 && (
@@ -612,34 +710,48 @@ const AnalyticsPage = () => {
                 background: T.card, border: `1px solid ${T.line}`,
                 borderRadius: T.r.lg, overflow: 'hidden', boxShadow: T.shadowCard,
               }}>
-                {top10Species.map((sp, idx) => (
-                  <div key={sp.id} style={{
-                    display: 'flex', alignItems: 'center', gap: 12,
-                    padding: '11px 16px',
-                    borderBottom: idx < top10Species.length - 1 ? `1px solid ${T.line}` : 'none',
-                    background: idx % 2 === 0 ? T.card : T.bg,
-                  }}>
-                    <div style={{
-                      width: 22, height: 22, borderRadius: T.r.sm, flexShrink: 0,
-                      background: familyColor(sp.family),
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontFamily: T.fontMono, fontSize: 10, fontWeight: 700, color: '#fff',
+                {top10Species.map((sp, idx) => {
+                  const isUnknown = isUnknownSpeciesName(sp.name);
+                  return (
+                    <div key={sp.id} style={{
+                      display: 'flex', alignItems: 'center', gap: 12,
+                      padding: '11px 16px',
+                      borderBottom: idx < top10Species.length - 1 ? `1px solid ${T.line}` : 'none',
+                      background: idx % 2 === 0 ? T.card : T.bg,
                     }}>
-                      {idx + 1}
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontFamily: T.font, fontSize: 14, fontWeight: 600, color: T.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {sp.name}
+                      <div style={{
+                        width: 22, height: 22, borderRadius: T.r.sm, flexShrink: 0,
+                        background: familyColor(sp.family),
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontFamily: T.fontMono, fontSize: 10, fontWeight: 700, color: '#fff',
+                      }}>
+                        {idx + 1}
                       </div>
-                      <div style={{ fontFamily: T.fontMono, fontSize: 11, color: T.ink3, fontStyle: 'italic' }}>
-                        {sp.scientific}
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontFamily: T.font, fontSize: 14, fontWeight: 600, color: T.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {isUnknown ? analyticsSpeciesLabel(sp) : sp.name}
+                        </div>
+                        {isUnknown ? (
+                          <>
+                            <div style={{ fontFamily: T.font, fontSize: 11, color: T.ink3, marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {taxonomyPair(sp.commonFamily, sp.scientificFamily)}
+                            </div>
+                            <div style={{ fontFamily: T.font, fontSize: 11, color: T.ink3, marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {taxonomyPair(sp.commonSubfamily, sp.scientificSubfamily)}
+                            </div>
+                          </>
+                        ) : (
+                          <div style={{ fontFamily: T.fontMono, fontSize: 11, color: T.ink3, fontStyle: 'italic' }}>
+                            {sp.scientific}
+                          </div>
+                        )}
+                      </div>
+                      <div style={{ fontFamily: T.fontDisplay, fontSize: 18, fontWeight: 700, color: T.forest, letterSpacing: '-0.02em', flexShrink: 0 }}>
+                        {sp.total.toLocaleString()}
                       </div>
                     </div>
-                    <div style={{ fontFamily: T.fontDisplay, fontSize: 18, fontWeight: 700, color: T.forest, letterSpacing: '-0.02em', flexShrink: 0 }}>
-                      {sp.total.toLocaleString()}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* State table */}

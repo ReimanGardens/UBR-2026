@@ -1,5 +1,5 @@
 import "../App.css";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getCurrentWeather, getCurrentLocation } from "../Utils/weather.tsx";
 import { T } from "../tokens";
@@ -149,23 +149,47 @@ const SurveyRecording = () => {
   const [stateLocation, setStateLocation] = useState('');
   const [secondsElapsed, setSecondsElapsed] = useState(0);
   const [timerRunning, setTimerRunning] = useState(false);
+  const elapsedBeforeRunRef = useRef(0);
+  const runStartedAtRef = useRef<number | null>(null);
   const [locationWorking, setLocationWorking] = useState<'unknown' | 'working' | 'not-working'>('unknown');
   const navigate = useNavigate();
 
   // Timer
   useEffect(() => {
-    if (!timerRunning) return;
-    let seconds = secondsElapsed;
-    let tick = Date.now();
-    const id = setInterval(() => {
-      const delta = Date.now() - tick;
-      tick = Date.now();
-      seconds += Math.floor(delta / 1000);
-      setSecondsElapsed(seconds);
-    }, 1000);
+    if (!timerRunning) {
+      runStartedAtRef.current = null;
+      elapsedBeforeRunRef.current = secondsElapsed;
+      return;
+    }
+
+    elapsedBeforeRunRef.current = secondsElapsed;
+    runStartedAtRef.current = Date.now();
+
+    const updateElapsed = () => {
+      if (runStartedAtRef.current === null) return;
+      const elapsedThisRun = Math.floor((Date.now() - runStartedAtRef.current) / 1000);
+      setSecondsElapsed(elapsedBeforeRunRef.current + elapsedThisRun);
+    };
+
+    updateElapsed();
+    const id = setInterval(updateElapsed, 250);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timerRunning]);
+
+  const getCurrentSecondsElapsed = () => {
+    if (!timerRunning || runStartedAtRef.current === null) return secondsElapsed;
+    return elapsedBeforeRunRef.current + Math.floor((Date.now() - runStartedAtRef.current) / 1000);
+  };
+
+  const handleTimerToggle = () => {
+    if (timerRunning && runStartedAtRef.current !== null) {
+      const currentElapsed = getCurrentSecondsElapsed();
+      elapsedBeforeRunRef.current = currentElapsed;
+      setSecondsElapsed(currentElapsed);
+    }
+    setTimerRunning(r => !r);
+  };
 
   // Sightings helpers
   const getCount = (id: number): number => {
@@ -305,6 +329,7 @@ const onSubmit = async () => {
       const coords = await getCurrentLocation();
       const weatherEnd = coords ? await getCurrentWeather(coords.latitude, coords.longitude) : null;
       const survey = JSON.parse(localStorage.getItem("survey") as string);
+      const finalSecondsElapsed = getCurrentSecondsElapsed();
 
       if (!survey) {
         alert("No survey found in localStorage");
@@ -319,8 +344,8 @@ const onSubmit = async () => {
 
       const submitRequest: any = {
         startTime,
-        endTime: startTime + secondsElapsed,
-        secondsElapsed,
+        endTime: startTime + finalSecondsElapsed,
+        secondsElapsed: finalSecondsElapsed,
         weatherEnd,
         butterflySightings: Object.values(sightings),
         locations: locationsTracked.map((loc) => ({
@@ -459,6 +484,11 @@ const onSubmit = async () => {
             <div style={{ display: 'flex', gap: 10, padding: '0 16px', overflowX: 'auto', paddingBottom: 4 }}>
               {favoriteButterflies.map(b => {
                 const n = getCount(b.id);
+                const isUnknown = b.commonName === 'Unknown';
+                const favoriteLabel = favoriteNameMode === 'scientific' ? b.scientificName || b.commonName : b.commonName;
+                const unknownDetails = favoriteNameMode === 'scientific'
+                  ? [b.scientificFamilyName || 'Unknown', b.scientificSubfamilyName || 'Unknown']
+                  : [b.commonFamilyName || 'Unknown', b.commonSubfamilyName || 'Unknown'];
                 return (
                   <button key={b.id} onClick={() => bump(b.id, 1)} style={{
                     flexShrink: 0, width: 120, padding: 10, borderRadius: T.r.md,
@@ -481,7 +511,19 @@ const onSubmit = async () => {
                       fontFamily: T.font, fontSize: 13, fontWeight: 600, color: T.ink, marginTop: 8, lineHeight: 1.2,
                       display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
                     } as any}>
-                      {favoriteNameMode === 'scientific' ? b.scientificName || b.commonName : b.commonName}
+                      {isUnknown ? (
+                        <div style={{ height: 42, overflow: 'hidden' }}>
+                          <div style={{ fontSize: 11, fontWeight: 700, lineHeight: 1.15 }}>Unknown</div>
+                          {unknownDetails.map((line, idx) => (
+                            <div key={`${line}-${idx}`} style={{
+                              fontSize: 9.5, fontWeight: 500, lineHeight: 1.15,
+                              whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                            }}>
+                              {line}
+                            </div>
+                          ))}
+                        </div>
+                      ) : favoriteLabel}
                     </div>
                   </button>
                 );
@@ -610,7 +652,7 @@ const onSubmit = async () => {
         <FloatingTimer
           seconds={secondsElapsed}
           running={timerRunning}
-          onToggle={() => setTimerRunning(r => !r)}
+          onToggle={handleTimerToggle}
           total={grandTotal}
           onDone={onSubmit}
         />

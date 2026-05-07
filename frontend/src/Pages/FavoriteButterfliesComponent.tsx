@@ -63,6 +63,9 @@ function SpeciesRow({
 }) {
   const displayName = butterfly.commonName || butterfly.scientificName;
   const sciName = butterfly.scientificName !== 'Unknown' ? butterfly.scientificName : null;
+  const isUnknownSpecies = displayName === 'Unknown';
+  const unknownFamilyNames = [butterfly.commonFamilyName || 'Unknown', butterfly.scientificFamilyName || 'Unknown'];
+  const unknownSubfamilyNames = [butterfly.commonSubfamilyName || 'Unknown', butterfly.scientificSubfamilyName || 'Unknown'];
   const fColor = familyColor(butterfly.commonFamilyName || butterfly.scientificFamilyName || '');
 
   return (
@@ -89,6 +92,22 @@ function SpeciesRow({
           }}>
             {sciName}
           </div>
+        )}
+        {isUnknownSpecies && (
+          <>
+            <div style={{
+              fontFamily: T.font, fontSize: 11, color: T.ink3,
+              marginTop: 2,
+            }}>
+              {unknownFamilyNames.join(' / ')}
+            </div>
+            <div style={{
+              fontFamily: T.font, fontSize: 11, color: T.ink3,
+              marginTop: 2,
+            }}>
+              {unknownSubfamilyNames.join(' / ')}
+            </div>
+          </>
         )}
       </div>
       <button
